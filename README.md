@@ -49,6 +49,7 @@ Download the APK from the latest [release](../../releases), then with developer 
 ```
 adb connect TV-IP-ADDRESS
 adb install -r GanymedeTV-x.y.z.apk
+adb disconnect TV-IP-ADDRESS
 ```
 
 On first launch, enter your Ganymede server address (e.g. `http://192.168.1.20:4800`) and your Ganymede account.
@@ -60,6 +61,7 @@ Download the new APK from the [releases](../../releases) and install it over the
 ```
 adb connect TV-IP-ADDRESS
 adb install -r GanymedeTV-x.y.z.apk
+adb disconnect TV-IP-ADDRESS
 ```
 
 `-r` replaces the app and keeps your server, account and chat settings.
