@@ -10,6 +10,15 @@ Unofficial Android TV app to watch the archives of a [Ganymede](https://github.c
 - Chat beside the video, or over it with adjustable position, height and transparency
 - Watch progress shared with Ganymede's web player (same account)
 
+> [!WARNING]
+> **Personal project, shared as is.** I made this app for my own use and I'm sharing it in case it helps others.
+> It comes with no warranty and no support commitment: use it at your own risk.
+>
+> **Only connect it to a Ganymede server you trust, on your local network.** The app talks to the server over
+> plain HTTP when given an `http://` address, so your Ganymede password travels unencrypted on the network,
+> and it keeps that password (encrypted by the Android keystore) on the TV to sign in again by itself.
+> Do not point it at a server exposed on the internet without HTTPS.
+
 ## Remote control during playback
 
 | Key | Action |

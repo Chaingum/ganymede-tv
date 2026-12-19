@@ -9,6 +9,15 @@ Application Android TV non officielle pour regarder les archives d'un serveur [G
 - Chat synchronisé avec emotes Twitch, 7TV, BTTV, FFZ et badges (fournis par Ganymede)
 - Progression partagée avec le lecteur web de Ganymede (même compte)
 
+> [!WARNING]
+> **Projet personnel, partagé tel quel.** J'ai fait cette app pour mon propre usage et je la partage au cas où elle
+> serve à d'autres. Elle est fournie sans garantie ni engagement de support : utilise-la à tes propres risques.
+>
+> **Ne la connecte qu'à un serveur Ganymede de confiance, sur ton réseau local.** Avec une adresse en `http://`,
+> l'app parle au serveur sans chiffrement : ton mot de passe Ganymede circule en clair sur le réseau. Elle garde
+> aussi ce mot de passe sur la TV (chiffré par le coffre de clés d'Android) pour se reconnecter toute seule.
+> Ne l'utilise pas avec un serveur exposé sur Internet sans HTTPS.
+
 ## Télécommande pendant la lecture
 
 | Touche | Action |
