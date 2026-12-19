@@ -88,11 +88,24 @@ jobs:
           else
             echo "released=false" >> "$GITHUB_OUTPUT"
           fi
+          # Release notes come from CHANGELOG.md: a new version needs its section.
+          python3 .github/scripts/changelog.py "$VERSION" > dist/release-notes.md
+          if [ ! -s dist/release-notes.md ]; then
+            echo "::warning::CHANGELOG.md has no section for $VERSION"
+          fi
 
       - uses: actions/upload-artifact@v7
         with:
           name: ganymede-tv-apk
           path: dist/*.apk
+
+      - name: Check the changelog
+        if: github.ref == 'refs/heads/main' && steps.apk.outputs.released == 'false' && env.HAS_KEY == 'true'
+        run: |
+          if [ ! -s dist/release-notes.md ]; then
+            echo "::error::Add a '## [${{ steps.apk.outputs.version }}]' section to CHANGELOG.md before releasing"
+            exit 1
+          fi
 
       - name: Publish release
         if: github.ref == 'refs/heads/main' && steps.apk.outputs.released == 'false' && env.HAS_KEY == 'true'
@@ -102,4 +115,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Ganymede TV ${{ steps.apk.outputs.version }}
           files: dist/*.apk
-          generate_release_notes: true
+          body_path: dist/release-notes.md

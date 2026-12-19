@@ -1,0 +1,37 @@
+name: Release notes
+
+# Copies each CHANGELOG.md section into the matching GitHub release, so the notes
+# of published releases can be corrected by editing the changelog.
+
+on:
+  push:
+    branches: [main]
+    paths: ["CHANGELOG.md"]
+  workflow_run:
+    workflows: ["Build APK"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Update release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+            python3 .github/scripts/changelog.py "$tag" > notes.md
+            if [ -s notes.md ]; then
+              gh release edit "$tag" --notes-file notes.md
+              echo "Updated $tag"
+            else
+              echo "No changelog section for $tag, left as is"
+            fi
+          done

@@ -64,7 +64,8 @@ To add a language: copy `app/src/main/res/values/strings.xml` into `values-xx/`,
 `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`
 
 Every push to `main` is tested and built by GitHub Actions. When `versionName` (in `app/build.gradle.kts`)
-changes, the `vX.Y.Z` release is created automatically with the signed APK.
+changes, the `vX.Y.Z` release is created automatically with the signed APK, and its notes come from
+[CHANGELOG.md](CHANGELOG.md) (a new version needs its section there).
 
 ## Thanks
 
