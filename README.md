@@ -1,6 +1,6 @@
 # Ganymede TV
 
-Application Android TV pour regarder les archives d'un serveur [Ganymede](https://github.com/Zibbp/ganymede) avec le chat synchronisé.
+Application Android TV non officielle pour regarder les archives d'un serveur [Ganymede](https://github.com/Zibbp/ganymede) avec le chat synchronisé.
 
 - Liste des vidéos archivées (filtre par chaîne), rangée « Reprendre »
 - Lecture directe du MP4 (pas de transcodage sur le NAS)
@@ -19,8 +19,31 @@ Application Android TV pour regarder les archives d'un serveur [Ganymede](https:
 | CH− | Chat par-dessus : hauteur (20 → 100 %) · Chat à côté : largeur |
 | Retour | Quitter (la position est enregistrée) |
 
+## Installer
+
+Télécharge l'APK de la dernière [release](../../releases), puis sur la TV (mode développeur activé) :
+
+```
+adb connect IP-DE-LA-TV
+adb install -r GanymedeTV-x.y.z.apk
+```
+
+Au premier lancement : adresse du serveur Ganymede (par ex. `http://192.168.1.20:4800`) et compte Ganymede.
+
 ## Compiler
 
 `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`
 
-La clé de signature est dans `keystore/` : garde-la, elle permet d'installer les mises à jour par-dessus l'ancienne version.
+Chaque push sur `main` est compilé par GitHub Actions ; un tag `vX.Y.Z` publie l'APK en release.
+La clé de signature n'est pas dans le dépôt : elle vient des secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` et `KEY_ALIAS`.
+
+## Remerciements
+
+- [Ganymede](https://github.com/Zibbp/ganymede), dont cette app utilise l'API.
+- [SmartTwitchTV](https://github.com/fgl27/SmartTwitchTV), pour l'idée du chat réglable avec CH+ / CH−.
+
+Projet sans lien avec Twitch ni avec les auteurs de Ganymede.
+
+## Licence
+
+[GPL-3.0](LICENSE)

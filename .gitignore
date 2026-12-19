@@ -3,3 +3,8 @@ build/
 local.properties
 *.iml
 .idea/
+# Signing key: never in the repository (GitHub Actions gets it from encrypted secrets)
+keystore/
+*.jks
+*.keystore
+.kotlin/
