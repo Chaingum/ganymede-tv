@@ -21,8 +21,8 @@ android {
         applicationId = "app.ganymedetv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.3.1"
 
         // Languages of the app (values-xx folders). Keeps library texts in the same languages.
         resourceConfigurations += listOf("en", "fr")

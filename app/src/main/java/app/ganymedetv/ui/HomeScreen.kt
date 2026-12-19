@@ -29,6 +29,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -37,12 +39,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
@@ -68,6 +72,16 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 private const val PAGE = 40
+private val ROW_BLEED = 24.dp
+
+/** Lets a row reach [amount] beyond its parent on both sides (into the screen margin). */
+private fun Modifier.bleed(amount: Dp) = layout { measurable, constraints ->
+    val extra = (amount * 2).roundToPx()
+    val placeable = measurable.measure(
+        constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra)
+    )
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
+}
 
 @Composable
 fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
@@ -83,8 +97,30 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     var progress by remember { mutableStateOf<Map<String, Playback>>(emptyMap()) }
     var resume by remember { mutableStateOf<List<Pair<Vod, Playback>>>(emptyList()) }
-    val firstFocus = remember { FocusRequester() }
-    var focusedOnce by remember { mutableStateOf(false) }
+    // Focus: one requester per card ("r:" resume row, "g:" grid), the last video opened,
+    // and flags telling when both lists have arrived.
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
+    var lastPlayed by rememberSaveable { mutableStateOf<String?>(null) }
+    var lastPlayedFromResume by rememberSaveable { mutableStateOf(false) }
+    var focusedOnce by rememberSaveable { mutableStateOf(false) }
+    var resumeLoaded by remember { mutableStateOf(false) }
+    var firstPageLoaded by remember { mutableStateOf(false) }
+
+    /** Tries for a few frames: the card may not be laid out yet. */
+    suspend fun focus(key: String): Boolean {
+        repeat(20) {
+            withFrameNanos { }
+            if (runCatching { requester(key).requestFocus() }.isSuccess) return true
+        }
+        return false
+    }
+
+    fun play(vod: Vod, fromResume: Boolean) {
+        lastPlayed = vod.id
+        lastPlayedFromResume = fromResume
+        PlayerActivity.start(ctx, vod.id)
+    }
 
     fun loadMore() {
         if (loading) return
@@ -101,6 +137,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
                 }
                 .onFailure { error = it.message ?: it.javaClass.simpleName }
             loading = false
+            firstPageLoaded = true
         }
     }
 
@@ -117,11 +154,21 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
         progress = runCatching { api.allProgress() }.getOrDefault(emptyList()).associateBy { it.vodId }
         resume = runCatching { api.lastPlaybacks() }.getOrDefault(emptyList())
             .mapNotNull { p -> if (p.vod != null && p.playback != null) p.vod to p.playback else null }
-    }
-    LaunchedEffect(vods.size, resume.size) {
-        if (!focusedOnce && (vods.isNotEmpty() || resume.isNotEmpty())) {
-            focusedOnce = runCatching { firstFocus.requestFocus() }.isSuccess
+        resumeLoaded = true
+        // Back from the player: keep the video that was playing selected, on the card it was
+        // opened from (a resume card moves to the front of its row; once finished it leaves the row).
+        val id = lastPlayed
+        if (refreshKey > 0 && id != null) {
+            val inResume = resume.any { it.first.id == id }
+            if (!(lastPlayedFromResume && inResume && focus("r:$id"))) focus("g:$id")
         }
+    }
+    // On arrival: wait for both lists, then select the most recently watched video (top left),
+    // or the newest video when there is nothing to continue.
+    LaunchedEffect(resumeLoaded, firstPageLoaded) {
+        if (focusedOnce || !resumeLoaded || !firstPageLoaded) return@LaunchedEffect
+        val key = resume.firstOrNull()?.let { "r:${it.first.id}" } ?: vods.firstOrNull()?.let { "g:${it.id}" }
+        if (key != null) focusedOnce = focus(key)
     }
 
     LazyVerticalGrid(
@@ -151,10 +198,15 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionTitle(stringResource(R.string.home_continue))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                    // The focused card grows by 10 %: the row is widened into the screen margin and padded,
+                    // so the card has room to grow without being cut, while staying aligned with the grid.
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        contentPadding = PaddingValues(horizontal = ROW_BLEED, vertical = 16.dp),
+                        modifier = Modifier.bleed(ROW_BLEED),
+                    ) {
                         items(resume, key = { "r" + it.first.id }) { (vod, pb) ->
-                            val mod = if (vod.id == resume.first().first.id) Modifier.focusRequester(firstFocus) else Modifier
-                            VodCard(api, vod, pb, locale, mod.width(300.dp)) { PlayerActivity.start(ctx, vod.id) }
+                            VodCard(api, vod, pb, locale, Modifier.focusRequester(requester("r:${vod.id}")).width(300.dp)) { play(vod, fromResume = true) }
                         }
                     }
                 }
@@ -186,8 +238,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
 
         itemsIndexed(vods, key = { _, v -> v.id }) { index, vod ->
             if (index >= vods.size - 8 && vods.size < total) LaunchedEffect(vods.size) { loadMore() }
-            val mod = if (index == 0 && resume.isEmpty()) Modifier.focusRequester(firstFocus) else Modifier
-            VodCard(api, vod, progress[vod.id], locale, mod) { PlayerActivity.start(ctx, vod.id) }
+            VodCard(api, vod, progress[vod.id], locale, Modifier.focusRequester(requester("g:${vod.id}"))) { play(vod, fromResume = false) }
         }
 
         if (!loading && vods.isEmpty() && error == null) {
