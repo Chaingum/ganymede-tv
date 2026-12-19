@@ -26,15 +26,28 @@ data class ChatSettings(
     /** Column (0 left, 1 centre, 2 right) and row (0 top, 1 middle, 2 bottom). */
     val cell get() = POSITIONS[position]
 
-    /** Chat box over the video, in pixels: left, top, width, height. */
+    /** Chat box over the video, in pixels: left, top, width, height. Glued to the screen edges. */
     fun overlayRect(w: Int, h: Int): IntArray {
-        val m = (h * 0.025f).toInt()
         val cw = (w * OVERLAY_WIDTH).toInt()
-        val ch = minOf((h * heightFraction).toInt(), h - 2 * m)
+        val ch = minOf((h * heightFraction).toInt(), h)
         val (col, row) = cell
-        val left = when (col) { 0 -> m; 1 -> (w - cw) / 2; else -> w - cw - m }
-        val top = when (row) { 0 -> m; 1 -> (h - ch) / 2; else -> h - ch - m }
+        val left = when (col) { 0 -> 0; 1 -> (w - cw) / 2; else -> w - cw }
+        val top = when (row) { 0 -> 0; 1 -> (h - ch) / 2; else -> h - ch }
         return intArrayOf(left, top, cw, ch)
+    }
+
+    /**
+     * Which corners to round (top-left, top-right, bottom-right, bottom-left):
+     * only those away from both screen edges they could touch.
+     */
+    fun roundedCorners(): BooleanArray {
+        val (col, row) = cell
+        val full = heightFraction >= 1f
+        val left = col == 0
+        val right = col == 2
+        val top = row == 0 || full
+        val bottom = row == 2 || full
+        return booleanArrayOf(!top && !left, !top && !right, !bottom && !right, !bottom && !left)
     }
 
     fun nextPosition() = copy(position = (position + 1) % POSITIONS.size)

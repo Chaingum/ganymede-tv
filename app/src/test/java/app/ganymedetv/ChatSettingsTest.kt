@@ -35,9 +35,25 @@ class ChatSettingsTest {
             val (l, t, w, h) = ChatSettings(mode = ChatMode.OVERLAY, size = size, position = pos).overlayRect(W, H)
             assert(l >= 0 && t >= 0 && l + w <= W && t + h <= H) { "size $size pos $pos out of screen" }
         }
-        // Bottom-right, half height: 25 % wide, 2.5 % margin.
-        assertArrayEquals(intArrayOf(1920 - 480 - 27, 1080 - 540 - 27, 480, 540),
+        // Bottom-right, half height, 25 % wide, glued to the edges.
+        assertArrayEquals(intArrayOf(1920 - 480, 1080 - 540, 480, 540),
             ChatSettings(mode = ChatMode.OVERLAY, size = 2, position = 0).overlayRect(W, H))
+        // Top-centre, full height: whole height of the screen.
+        assertArrayEquals(intArrayOf((1920 - 480) / 2, 0, 480, 1080),
+            ChatSettings(mode = ChatMode.OVERLAY, size = 4, position = 3).overlayRect(W, H))
+    }
+
+    @Test
+    fun onlyCornersFacingThePictureAreRounded() {
+        fun corners(pos: Int, size: Int = 2) =
+            ChatSettings(mode = ChatMode.OVERLAY, position = pos, size = size).roundedCorners().toList()
+        // [top-left, top-right, bottom-right, bottom-left]
+        assertEquals(listOf(true, false, false, false), corners(0))   // bottom right
+        assertEquals(listOf(true, false, false, true), corners(1))    // middle right
+        assertEquals(listOf(false, false, false, true), corners(2))   // top right
+        assertEquals(listOf(false, false, true, true), corners(3))    // top centre
+        assertEquals(listOf(true, true, false, false), corners(7))    // bottom centre
+        assertEquals(listOf(false, false, false, false), corners(0, size = 4)) // full height on the right
     }
 
     @Test
