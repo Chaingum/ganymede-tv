@@ -37,6 +37,11 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -74,6 +79,10 @@ import java.util.Locale
 private const val PAGE = 40
 private val ROW_BLEED = 24.dp
 
+/** Attaches a card's focus requester and reports when it gains or loses the focus. */
+private fun Modifier.cardFocus(requester: FocusRequester, key: String, onFocused: (String?) -> Unit) =
+    focusRequester(requester).onFocusChanged { state -> if (state.hasFocus) onFocused(key) }
+
 /** Lets a row reach [amount] beyond its parent on both sides (into the screen margin). */
 private fun Modifier.bleed(amount: Dp) = layout { measurable, constraints ->
     val extra = (amount * 2).roundToPx()
@@ -107,13 +116,28 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
     var resumeLoaded by remember { mutableStateOf(false) }
     var firstPageLoaded by remember { mutableStateOf(false) }
 
-    /** Tries for a few frames: the card may not be laid out yet. */
+    // Key of the card holding the focus ("r:…", "g:…"), or null for anything else (gear, chips).
+    var focusedKey by remember { mutableStateOf<String?>(null) }
+    val windowInfo = LocalWindowInfo.current
+
+    /**
+     * Selects a card once the screen really has the focus back: when the window regains it
+     * (back from the player), Android first puts it on the first element (the gear), which would
+     * undo an earlier request. Checked again shortly after, in case it was taken away anyway.
+     */
     suspend fun focus(key: String): Boolean {
-        repeat(20) {
-            withFrameNanos { }
-            if (runCatching { requester(key).requestFocus() }.isSuccess) return true
+        snapshotFlow { windowInfo.isWindowFocused }.first { it }
+        repeat(3) { attempt ->
+            var done = false
+            repeat(20) {
+                withFrameNanos { }
+                if (!done && runCatching { requester(key).requestFocus() }.isSuccess) done = true
+            }
+            if (!done) return false
+            delay(250L * (attempt + 1))
+            if (focusedKey == key) return true
         }
-        return false
+        return focusedKey == key
     }
 
     fun play(vod: Vod, fromResume: Boolean) {
@@ -188,7 +212,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
                     modifier = Modifier.padding(start = 10.dp, top = 8.dp),
                 )
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onSettings) {
+                IconButton(onClick = onSettings, modifier = Modifier.onFocusChanged { if (it.hasFocus) focusedKey = null }) {
                     Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.home_settings))
                 }
             }
@@ -206,7 +230,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
                         modifier = Modifier.bleed(ROW_BLEED),
                     ) {
                         items(resume, key = { "r" + it.first.id }) { (vod, pb) ->
-                            VodCard(api, vod, pb, locale, Modifier.focusRequester(requester("r:${vod.id}")).width(300.dp)) { play(vod, fromResume = true) }
+                            VodCard(api, vod, pb, locale, Modifier.cardFocus(requester("r:${vod.id}"), "r:${vod.id}") { focusedKey = it }.width(300.dp)) { play(vod, fromResume = true) }
                         }
                     }
                 }
@@ -215,7 +239,11 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
 
         if (channels.size > 1) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(vertical = 6.dp),
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) focusedKey = null },
+                ) {
                     item {
                         FilterChip(selected = channelId == null, onClick = { channelId = null }) { Text(stringResource(R.string.home_all_channels)) }
                     }
@@ -238,7 +266,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
 
         itemsIndexed(vods, key = { _, v -> v.id }) { index, vod ->
             if (index >= vods.size - 8 && vods.size < total) LaunchedEffect(vods.size) { loadMore() }
-            VodCard(api, vod, progress[vod.id], locale, Modifier.focusRequester(requester("g:${vod.id}"))) { play(vod, fromResume = false) }
+            VodCard(api, vod, progress[vod.id], locale, Modifier.cardFocus(requester("g:${vod.id}"), "g:${vod.id}") { focusedKey = it }) { play(vod, fromResume = false) }
         }
 
         if (!loading && vods.isEmpty() && error == null) {

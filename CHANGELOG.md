@@ -2,6 +2,11 @@
 
 Each release on GitHub takes its notes from the matching section below.
 
+## [1.3.2] - 2026-12-19
+
+### Fixed
+- Back from the player, the video that was playing stays selected instead of the settings gear.
+
 ## [1.3.1] - 2026-12-19
 
 ### Fixed
