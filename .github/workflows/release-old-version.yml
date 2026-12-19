@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit à compiler (ex. 2d8ccfb pour la 1.0.0)
+        description: Commit à compiler (ex. 2d8ccfb pour la 1.0.0), identifiant court ou complet
         required: true
       tag:
         description: Tag de la release (ex. v1.0.0)
@@ -20,9 +20,15 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      # Full history, then switch to the commit: accepts short ids such as 2d8ccfb.
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Go to the requested commit
+        env:
+          REF: ${{ inputs.ref }}
+        run: git checkout --detach "$REF"
 
       - uses: actions/setup-java@v6
         with:
