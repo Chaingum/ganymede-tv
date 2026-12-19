@@ -18,6 +18,17 @@ Application Android TV non officielle pour regarder les archives d'un serveur [G
 > aussi ce mot de passe sur la TV (chiffré par le coffre de clés d'Android) pour se reconnecter toute seule.
 > Ne l'utilise pas avec un serveur exposé sur Internet sans HTTPS.
 
+## Captures d'écran
+
+<p>
+  <img src="docs/screenshots/home.jpg" width="49%" alt="Accueil : Reprendre et la liste des vidéos">
+  <img src="docs/screenshots/chat-beside.jpg" width="49%" alt="Lecture avec le chat à côté de la vidéo">
+  <img src="docs/screenshots/chat-over.jpg" width="49%" alt="Lecture avec le chat par-dessus la vidéo, en bas à droite">
+  <img src="docs/screenshots/chat-settings.jpg" width="49%" alt="Menu des réglages du chat par-dessus la vidéo">
+</p>
+
+Accueil · chat à côté de la vidéo · chat par-dessus la vidéo · réglages du chat (touche Bas). Titres et chat floutés ; captures de la version anglaise.
+
 ## Télécommande pendant la lecture
 
 | Touche | Action |

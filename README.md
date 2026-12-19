@@ -19,6 +19,17 @@ Unofficial Android TV app to watch the archives of a [Ganymede](https://github.c
 > and it keeps that password (encrypted by the Android keystore) on the TV to sign in again by itself.
 > Do not point it at a server exposed on the internet without HTTPS.
 
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/home.jpg" width="49%" alt="Home screen: Continue watching and the videos">
+  <img src="docs/screenshots/chat-beside.jpg" width="49%" alt="Playback with the chat beside the video">
+  <img src="docs/screenshots/chat-over.jpg" width="49%" alt="Playback with the chat over the video, bottom right">
+  <img src="docs/screenshots/chat-settings.jpg" width="49%" alt="Chat settings menu over the video">
+</p>
+
+Home screen · chat beside the video · chat over the video · chat settings (Down key). Titles and chat blurred.
+
 ## Remote control during playback
 
 | Key | Action |
