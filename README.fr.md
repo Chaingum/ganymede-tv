@@ -60,7 +60,13 @@ Pour ajouter une langue : copie `app/src/main/res/values/strings.xml` dans `valu
 
 ## Compiler
 
-`./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`
+```
+./gradlew assembleDebug
+```
+
+→ `app/build/outputs/apk/debug/app-debug.apk`, signé avec la clé de débogage d'Android et installable avec `adb install`.
+(`assembleRelease` donne un APK non signé, sauf si une clé est configurée dans `keystore/signing.properties`.)
+Une version compilée soi-même ne s'installe pas par-dessus les releases, signées avec une autre clé : désinstalle d'abord.
 
 Chaque push sur `main` est testé et compilé par GitHub Actions. Quand `versionName` (dans `app/build.gradle.kts`)
 change, la release `vX.Y.Z` est créée automatiquement avec l'APK signé, et ses notes viennent de

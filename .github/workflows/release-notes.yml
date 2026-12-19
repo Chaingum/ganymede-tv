@@ -18,6 +18,8 @@ permissions:
 
 jobs:
   sync:
+    # After a build, only when it built main itself (not a pull request).
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
