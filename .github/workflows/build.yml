@@ -7,7 +7,10 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # Documentation only: nothing to test or build.
+    paths-ignore: ["**.md", "LICENSE", ".gitignore"]
   pull_request:
+    paths-ignore: ["**.md", "LICENSE", ".gitignore"]
   workflow_dispatch:
 
 permissions:
