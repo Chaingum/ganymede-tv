@@ -2,6 +2,11 @@
 
 Each release on GitHub takes its notes from the matching section below.
 
+## [1.3.4] - 2026-12-19
+
+### Fixed
+- The home screen decides where the selection goes when it gets the focus (at start-up and back from the player), instead of Android picking the settings gear. Nothing is selected while the lists load, then the most recently watched video is.
+
 ## [1.3.3] - 2026-12-19
 
 ### Changed

@@ -37,11 +37,12 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -79,9 +80,27 @@ import java.util.Locale
 private const val PAGE = 40
 private val ROW_BLEED = 24.dp
 
-/** Attaches a card's focus requester and reports when it gains or loses the focus. */
-private fun Modifier.cardFocus(requester: FocusRequester, key: String, onFocused: (String?) -> Unit) =
-    focusRequester(requester).onFocusChanged { state -> if (state.hasFocus) onFocused(key) }
+/**
+ * A selectable card: its focus requester, its presence on screen (kept in [composed], so the
+ * screen never sends the focus to a card that is not laid out) and a callback when it gains or loses the focus.
+ */
+private fun Modifier.card(key: String, requester: FocusRequester, composed: MutableSet<String>, onFocus: (String, Boolean) -> Unit) =
+    focusRequester(requester)
+        .onFocusChanged { onFocus(key, it.hasFocus) }
+        .then(DisposeTracker(key, composed))
+
+/** Keeps [composed] up to date: a card is in it while it is laid out. */
+private class DisposeTracker(val key: String, val composed: MutableSet<String>) : ModifierNodeElement<DisposeTrackerNode>() {
+    override fun create() = DisposeTrackerNode(key, composed)
+    override fun update(node: DisposeTrackerNode) { node.key = key; node.composed = composed }
+    override fun equals(other: Any?) = other is DisposeTracker && other.key == key
+    override fun hashCode() = key.hashCode()
+}
+
+private class DisposeTrackerNode(var key: String, var composed: MutableSet<String>) : Modifier.Node() {
+    override fun onAttach() { composed += key }
+    override fun onDetach() { composed -= key }
+}
 
 /** Lets a row reach [amount] beyond its parent on both sides (into the screen margin). */
 private fun Modifier.bleed(amount: Dp) = layout { measurable, constraints ->
@@ -106,50 +125,44 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     var progress by remember { mutableStateOf<Map<String, Playback>>(emptyMap()) }
     var resume by remember { mutableStateOf<List<Pair<Vod, Playback>>>(emptyList()) }
-    // Focus: one requester per card ("r:" resume row, "g:" grid), the last video opened,
-    // and flags telling when both lists have arrived.
+    // ---- Selection ------------------------------------------------------------------------
+    // Like SmartTwitchTV, the screen decides where the selection goes instead of letting Android
+    // pick the first element (the gear). `selected` is the card to select whenever the focus
+    // enters this screen: at start-up, and when the window gets the focus back after the player.
+    // It follows the remote, so coming back from a video lands on the card that was opened.
     val requesters = remember { HashMap<String, FocusRequester>() }
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
-    var lastPlayed by rememberSaveable { mutableStateOf<String?>(null) }
-    var lastPlayedFromResume by rememberSaveable { mutableStateOf(false) }
-    var focusedOnce by rememberSaveable { mutableStateOf(false) }
+    val composed = remember { HashSet<String>() } // cards currently laid out
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var resumeLoaded by remember { mutableStateOf(false) }
     var firstPageLoaded by remember { mutableStateOf(false) }
+    val ready = resumeLoaded && firstPageLoaded
 
-    // Key of the card holding the focus ("r:…", "g:…"), or null for anything else (gear, chips).
-    var focusedKey by remember { mutableStateOf<String?>(null) }
+    /** Where the focus goes when it enters the screen. */
+    fun entryPoint(): FocusRequester {
+        val key = selected
+        return when {
+            key != null && key in composed -> requester(key)
+            !ready -> FocusRequester.Cancel // nothing selected while loading, rather than the gear
+            else -> FocusRequester.Default
+        }
+    }
+
+    // Safety net: when the window gets the focus back, if after two frames no card holds it,
+    // put it back on the selected card (too short to undo a move made on the remote).
+    var cardFocused by remember { mutableStateOf<String?>(null) }
     val windowInfo = LocalWindowInfo.current
-
-    /** Requests the focus on a card, retrying for a few frames while it is laid out. */
-    suspend fun request(key: String): Boolean {
-        repeat(20) {
+    LaunchedEffect(Unit) {
+        snapshotFlow { windowInfo.isWindowFocused }.collect { focused ->
+            val key = selected
+            if (!focused || !ready || key == null || key !in composed) return@collect
             withFrameNanos { }
-            if (runCatching { requester(key).requestFocus() }.isSuccess) return true
+            withFrameNanos { }
+            if (cardFocused == null) runCatching { requester(key).requestFocus() }
         }
-        return false
     }
 
-    /**
-     * Selects a card once the screen really has the focus back. Afterwards it only steps in again
-     * if the focus fell outside the videos (gear, channel filters, nothing): a move made by the
-     * user on the remote is never undone.
-     */
-    suspend fun focus(key: String): Boolean {
-        snapshotFlow { windowInfo.isWindowFocused }.first { it }
-        if (focusedKey == key) return true
-        if (!request(key)) return false
-        repeat(4) {
-            delay(200)
-            if (focusedKey == null) request(key)
-        }
-        return focusedKey == key
-    }
-
-    fun play(vod: Vod, fromResume: Boolean) {
-        lastPlayed = vod.id
-        lastPlayedFromResume = fromResume
-        PlayerActivity.start(ctx, vod.id)
-    }
+    fun play(vod: Vod) = PlayerActivity.start(ctx, vod.id)
 
     fun loadMore() {
         if (loading) return
@@ -186,19 +199,22 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
             resume = runCatching { api.lastPlaybacks() }.getOrDefault(emptyList())
                 .mapNotNull { p -> if (p.vod != null && p.playback != null) p.vod to p.playback else null }
             resumeLoaded = true
-            return@LaunchedEffect
+        } else {
+            // Back from the player: same cards in the same order, only the progress bars move.
+            resume = resume.map { (vod, pb) -> vod to (progress[vod.id] ?: pb) }
         }
-        // Back from the player: same cards in the same order, only the progress bars move,
-        // so the card that was playing stays where it was, and stays selected.
-        resume = resume.map { (vod, pb) -> vod to (progress[vod.id] ?: pb) }
-        lastPlayed?.let { id -> focus(if (lastPlayedFromResume) "r:$id" else "g:$id") }
     }
-    // On arrival: wait for both lists, then select the most recently watched video (top left),
+    // First selection, once both lists are there: the most recently watched video (top left),
     // or the newest video when there is nothing to continue.
-    LaunchedEffect(resumeLoaded, firstPageLoaded) {
-        if (focusedOnce || !resumeLoaded || !firstPageLoaded) return@LaunchedEffect
+    LaunchedEffect(ready) {
+        if (!ready || selected != null) return@LaunchedEffect
         val key = resume.firstOrNull()?.let { "r:${it.first.id}" } ?: vods.firstOrNull()?.let { "g:${it.id}" }
-        if (key != null) focusedOnce = focus(key)
+            ?: return@LaunchedEffect
+        selected = key
+        repeat(20) {
+            withFrameNanos { }
+            if (runCatching { requester(key).requestFocus() }.isSuccess) return@LaunchedEffect
+        }
     }
 
     LazyVerticalGrid(
@@ -206,7 +222,11 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 28.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
-        modifier = Modifier.fillMaxSize().background(Background),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .focusProperties { enter = { entryPoint() } }
+            .focusGroup(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -218,7 +238,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
                     modifier = Modifier.padding(start = 10.dp, top = 8.dp),
                 )
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onSettings, modifier = Modifier.onFocusChanged { if (it.hasFocus) focusedKey = null }) {
+                IconButton(onClick = onSettings) {
                     Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.home_settings))
                 }
             }
@@ -236,7 +256,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
                         modifier = Modifier.bleed(ROW_BLEED),
                     ) {
                         items(resume, key = { "r" + it.first.id }) { (vod, pb) ->
-                            VodCard(api, vod, pb, locale, Modifier.cardFocus(requester("r:${vod.id}"), "r:${vod.id}") { focusedKey = it }.width(300.dp)) { play(vod, fromResume = true) }
+                            VodCard(api, vod, pb, locale, Modifier.card("r:${vod.id}", requester("r:${vod.id}"), composed) { k, on -> if (on) selected = k; cardFocused = if (on) k else cardFocused.takeUnless { it == k } }.width(300.dp)) { play(vod) }
                         }
                     }
                 }
@@ -248,7 +268,6 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(vertical = 6.dp),
-                    modifier = Modifier.onFocusChanged { if (it.hasFocus) focusedKey = null },
                 ) {
                     item {
                         FilterChip(selected = channelId == null, onClick = { channelId = null }) { Text(stringResource(R.string.home_all_channels)) }
@@ -272,7 +291,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
 
         itemsIndexed(vods, key = { _, v -> v.id }) { index, vod ->
             if (index >= vods.size - 8 && vods.size < total) LaunchedEffect(vods.size) { loadMore() }
-            VodCard(api, vod, progress[vod.id], locale, Modifier.cardFocus(requester("g:${vod.id}"), "g:${vod.id}") { focusedKey = it }) { play(vod, fromResume = false) }
+            VodCard(api, vod, progress[vod.id], locale, Modifier.card("g:${vod.id}", requester("g:${vod.id}"), composed) { k, on -> if (on) selected = k; cardFocused = if (on) k else cardFocused.takeUnless { it == k } }) { play(vod) }
         }
 
         if (!loading && vods.isEmpty() && error == null) {
