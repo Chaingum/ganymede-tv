@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The player and the chat are positioned from code (side by side or chat over the video). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
-    android:orientation="horizontal">
+    android:background="#000000">
 
     <FrameLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1">
+        android:id="@+id/player_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
         <androidx.media3.ui.PlayerView
             android:id="@+id/player_view"
@@ -28,14 +29,22 @@
             android:paddingHorizontal="28dp"
             android:paddingVertical="14dp"
             android:textColor="#FFFFFF"
-            android:textSize="28sp"
+            android:textSize="26sp"
             android:visibility="gone" />
     </FrameLayout>
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/chat_view"
-        android:layout_width="400dp"
+        android:layout_width="300dp"
         android:layout_height="match_parent"
-        android:background="#18181B"
         android:focusable="false" />
-</LinearLayout>
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/menu_view"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="40dp"
+        android:focusable="false"
+        android:visibility="gone" />
+</FrameLayout>

@@ -1,0 +1,119 @@
+package app.ganymedetv.player
+
+import android.content.Context
+
+enum class ChatMode(val label: String) { SIDE("À côté de la vidéo"), OVERLAY("Par-dessus la vidéo"), HIDDEN("Masqué") }
+
+/**
+ * How the chat is shown. Positions and sizes follow SmartTwitchTV:
+ * CH+ walks around the screen starting bottom-right, CH- steps through the heights.
+ */
+data class ChatSettings(
+    val mode: ChatMode = ChatMode.SIDE,
+    val sideRight: Boolean = true,
+    val sideWidth: Int = 1,
+    val position: Int = 0,
+    val size: Int = 2,
+    val opacity: Int = 2,
+    val textSize: Int = 2,
+) {
+    val sideFraction get() = SIDE_WIDTHS[sideWidth]
+    val heightFraction get() = HEIGHTS[size]
+    /** Background alpha: always opaque beside the video, adjustable over it. */
+    val backgroundAlpha get() = if (mode == ChatMode.OVERLAY) OPACITIES[opacity] else 1f
+    val textSp get() = TEXT_SIZES[textSize]
+
+    /** Column (0 left, 1 centre, 2 right) and row (0 top, 1 middle, 2 bottom). */
+    val cell get() = POSITIONS[position]
+
+    /** Chat box over the video, in pixels: left, top, width, height. */
+    fun overlayRect(w: Int, h: Int): IntArray {
+        val m = (h * 0.025f).toInt()
+        val cw = (w * OVERLAY_WIDTH).toInt()
+        val ch = minOf((h * heightFraction).toInt(), h - 2 * m)
+        val (col, row) = cell
+        val left = when (col) { 0 -> m; 1 -> (w - cw) / 2; else -> w - cw - m }
+        val top = when (row) { 0 -> m; 1 -> (h - ch) / 2; else -> h - ch - m }
+        return intArrayOf(left, top, cw, ch)
+    }
+
+    fun nextPosition() = copy(position = (position + 1) % POSITIONS.size)
+    fun nextSize() = copy(size = (size + 1) % HEIGHTS.size)
+
+    fun positionLabel(): String {
+        val (c, r) = cell
+        val row = listOf("en haut", "au milieu", "en bas")[r]
+        val col = listOf("à gauche", "au centre", "à droite")[c]
+        return if (r == 1 && c == 1) "au centre" else "$row $col"
+    }
+
+    fun save(context: Context) {
+        context.getSharedPreferences("chat", Context.MODE_PRIVATE).edit()
+            .putString("mode", mode.name)
+            .putBoolean("side_right", sideRight)
+            .putInt("side_width", sideWidth)
+            .putInt("position", position)
+            .putInt("size", size)
+            .putInt("opacity", opacity)
+            .putInt("text", textSize)
+            .apply()
+    }
+
+    companion object {
+        val SIDE_WIDTHS = listOf(0.20f, 0.26f, 0.33f)
+        val HEIGHTS = listOf(0.20f, 0.33f, 0.50f, 0.75f, 1.0f)
+        val OPACITIES = listOf(0f, 0.25f, 0.5f, 0.75f, 1f)
+        val TEXT_SIZES = listOf(12f, 13.5f, 15f, 17f, 19f)
+        const val OVERLAY_WIDTH = 0.25f
+        val POSITIONS = listOf(2 to 2, 2 to 1, 2 to 0, 1 to 0, 0 to 0, 0 to 1, 0 to 2, 1 to 2)
+
+        fun load(context: Context): ChatSettings {
+            val sp = context.getSharedPreferences("chat", Context.MODE_PRIVATE)
+            val d = ChatSettings()
+            return ChatSettings(
+                mode = runCatching { ChatMode.valueOf(sp.getString("mode", d.mode.name)!!) }.getOrDefault(d.mode),
+                sideRight = sp.getBoolean("side_right", d.sideRight),
+                sideWidth = sp.getInt("side_width", d.sideWidth).coerceIn(SIDE_WIDTHS.indices),
+                position = sp.getInt("position", d.position).coerceIn(POSITIONS.indices),
+                size = sp.getInt("size", d.size).coerceIn(HEIGHTS.indices),
+                opacity = sp.getInt("opacity", d.opacity).coerceIn(OPACITIES.indices),
+                textSize = sp.getInt("text", d.textSize).coerceIn(TEXT_SIZES.indices),
+            )
+        }
+    }
+}
+
+/** Rows of the chat menu opened with the Down key. */
+enum class ChatMenuRow(val title: String) {
+    MODE("Affichage"), POSITION("Position (CH+)"), SIZE("Hauteur (CH−)"), OPACITY("Fond"),
+    SIDE("Côté"), WIDTH("Largeur"), TEXT("Texte");
+
+    fun visibleFor(s: ChatSettings) = when (this) {
+        MODE, TEXT -> true
+        POSITION, SIZE, OPACITY -> s.mode == ChatMode.OVERLAY
+        SIDE, WIDTH -> s.mode == ChatMode.SIDE
+    }
+
+    fun value(s: ChatSettings): String = when (this) {
+        MODE -> s.mode.label
+        POSITION -> s.positionLabel()
+        SIZE -> "${(s.heightFraction * 100).toInt()} % de l'écran"
+        OPACITY -> if (s.opacity == 0) "Transparent" else "Opaque à ${(ChatSettings.OPACITIES[s.opacity] * 100).toInt()} %"
+        SIDE -> if (s.sideRight) "À droite" else "À gauche"
+        WIDTH -> "${(s.sideFraction * 100).toInt()} % de l'écran"
+        TEXT -> listOf("Très petit", "Petit", "Normal", "Grand", "Très grand")[s.textSize]
+    }
+
+    fun change(s: ChatSettings, d: Int): ChatSettings {
+        fun step(v: Int, n: Int) = (v + d + n) % n
+        return when (this) {
+            MODE -> s.copy(mode = ChatMode.entries[step(s.mode.ordinal, ChatMode.entries.size)])
+            POSITION -> s.copy(position = step(s.position, ChatSettings.POSITIONS.size))
+            SIZE -> s.copy(size = (s.size + d).coerceIn(ChatSettings.HEIGHTS.indices))
+            OPACITY -> s.copy(opacity = (s.opacity + d).coerceIn(ChatSettings.OPACITIES.indices))
+            SIDE -> s.copy(sideRight = !s.sideRight)
+            WIDTH -> s.copy(sideWidth = (s.sideWidth + d).coerceIn(ChatSettings.SIDE_WIDTHS.indices))
+            TEXT -> s.copy(textSize = (s.textSize + d).coerceIn(ChatSettings.TEXT_SIZES.indices))
+        }
+    }
+}

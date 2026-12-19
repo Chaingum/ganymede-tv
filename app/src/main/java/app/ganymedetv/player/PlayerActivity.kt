@@ -5,12 +5,17 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.lifecycleScope
@@ -34,7 +39,9 @@ import kotlinx.coroutines.launch
  *  OK / Play-Pause  pause or resume
  *  Left / Right     back / forward 10 s (hold to go faster)
  *  Up               show the controls (progress bar)
- *  Down / Menu      show or hide the chat
+ *  Down / Menu      chat settings (side, over the video, hidden, background, text size)
+ *  CH+ / CH-        chat over the video: position / height (like SmartTwitchTV)
+ *                   chat beside the video: left-right side / width
  *  Back             leave (progress is saved)
  */
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -44,6 +51,14 @@ class PlayerActivity : ComponentActivity() {
     private lateinit var player: ExoPlayer
     private lateinit var playerView: PlayerView
     private lateinit var chatView: ComposeView
+    private lateinit var menuView: ComposeView
+    private lateinit var root: FrameLayout
+    private lateinit var playerFrame: FrameLayout
+
+    private var settings by mutableStateOf(ChatSettings())
+    private var menuOpen = false
+    private var menuRow by mutableStateOf(ChatMenuRow.MODE)
+    private val closeMenu = Runnable { setMenu(false) }
     private lateinit var overlay: TextView
     private lateinit var chat: ChatController
 
@@ -63,15 +78,17 @@ class PlayerActivity : ComponentActivity() {
         setContentView(R.layout.activity_player)
         vodId = intent.getStringExtra(EXTRA_ID).orEmpty()
 
+        root = findViewById(R.id.root)
+        playerFrame = findViewById(R.id.player_frame)
         playerView = findViewById(R.id.player_view)
         chatView = findViewById(R.id.chat_view)
+        menuView = findViewById(R.id.menu_view)
         overlay = findViewById(R.id.seek_overlay)
 
-        // Chat takes about a quarter of the screen.
-        chatView.layoutParams = chatView.layoutParams.apply {
-            width = (resources.displayMetrics.widthPixels * 0.26f).toInt()
+        settings = ChatSettings.load(this)
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) root.post { applyLayout() }
         }
-        chatView.visibility = if (app.prefs.chatVisible) View.VISIBLE else View.GONE
 
         player = ExoPlayer.Builder(this)
             .setSeekBackIncrementMs(10_000)
@@ -94,7 +111,9 @@ class PlayerActivity : ComponentActivity() {
 
         chat = ChatController(app.api, vodId, lifecycleScope)
         chatView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-        chatView.setContent { ChatPanel(chat) }
+        chatView.setContent { ChatPanel(chat, settings) }
+        menuView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        menuView.setContent { ChatMenu(settings, menuRow) }
 
         lifecycleScope.launch { load() }
     }
@@ -160,49 +179,166 @@ class PlayerActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
+        val down = event.action == KeyEvent.ACTION_DOWN
+
+        if (menuOpen) {
+            if (down) menuKey(code)
+            return true
+        }
+
+        // Chat shortcuts work whether the controls are shown or not.
+        when (code) {
+            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> {
+                if (down && event.repeatCount == 0) channelKey(up = true); return true
+            }
+            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> {
+                if (down && event.repeatCount == 0) channelKey(up = false); return true
+            }
+            KeyEvent.KEYCODE_MENU -> {
+                if (down && event.repeatCount == 0) { playerView.hideController(); setMenu(true) }
+                return true
+            }
+        }
+
         if (playerView.isControllerFullyVisible) {
             if (code == KeyEvent.KEYCODE_BACK) {
                 if (event.action == KeyEvent.ACTION_UP) playerView.hideController()
                 return true
             }
-            if (code == KeyEvent.KEYCODE_MENU) return handleChatToggle(event)
             return super.dispatchKeyEvent(event)
         }
 
         when (code) {
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER,
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> {
-                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) togglePlay()
+                if (down && event.repeatCount == 0) togglePlay()
                 return true
             }
             KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                if (event.action == KeyEvent.ACTION_DOWN) player.play(); return true
+                if (down) player.play(); return true
             }
             KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                if (event.action == KeyEvent.ACTION_DOWN) player.pause(); return true
+                if (down) player.pause(); return true
             }
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                if (event.action == KeyEvent.ACTION_DOWN) seekBy(-step(event.repeatCount)); return true
+                if (down) seekBy(-step(event.repeatCount)); return true
             }
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                if (event.action == KeyEvent.ACTION_DOWN) seekBy(step(event.repeatCount)); return true
+                if (down) seekBy(step(event.repeatCount)); return true
             }
             KeyEvent.KEYCODE_DPAD_UP -> {
-                if (event.action == KeyEvent.ACTION_DOWN) playerView.showController(); return true
+                if (down) playerView.showController(); return true
             }
-            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MENU -> return handleChatToggle(event)
+            KeyEvent.KEYCODE_DPAD_DOWN -> {
+                if (down && event.repeatCount == 0) setMenu(true); return true
+            }
         }
         return super.dispatchKeyEvent(event)
     }
 
-    private fun handleChatToggle(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            val show = chatView.visibility != View.VISIBLE
-            chatView.visibility = if (show) View.VISIBLE else View.GONE
-            app.prefs.chatVisible = show
-            showOverlay(if (show) "Chat affiché" else "Chat masqué", 1_000)
+    // ---------- Chat layout ----------
+
+    private fun channelKey(up: Boolean) {
+        val s = settings
+        when (s.mode) {
+            ChatMode.OVERLAY -> {
+                val n = if (up) s.nextPosition() else s.nextSize()
+                updateSettings(n)
+                showOverlay(if (up) "Chat ${n.positionLabel()}" else "Hauteur du chat : ${(n.heightFraction * 100).toInt()} %", 1_200)
+            }
+            ChatMode.SIDE -> {
+                val n = if (up) s.copy(sideRight = !s.sideRight)
+                else s.copy(sideWidth = (s.sideWidth + 1) % ChatSettings.SIDE_WIDTHS.size)
+                updateSettings(n)
+                showOverlay(if (up) (if (n.sideRight) "Chat à droite" else "Chat à gauche") else "Largeur du chat : ${(n.sideFraction * 100).toInt()} %", 1_200)
+            }
+            ChatMode.HIDDEN -> showOverlay("Chat masqué : touche Bas pour l'afficher", 1_500)
         }
-        return true
+    }
+
+    private fun menuKey(code: Int) {
+        val rows = ChatMenuRow.entries.filter { it.visibleFor(settings) }
+        val i = rows.indexOf(menuRow).coerceAtLeast(0)
+        when (code) {
+            KeyEvent.KEYCODE_DPAD_UP -> menuRow = rows[(i - 1 + rows.size) % rows.size]
+            KeyEvent.KEYCODE_DPAD_DOWN -> menuRow = rows[(i + 1) % rows.size]
+            KeyEvent.KEYCODE_DPAD_LEFT -> updateSettings(menuRow.change(settings, -1))
+            KeyEvent.KEYCODE_DPAD_RIGHT -> updateSettings(menuRow.change(settings, +1))
+            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> channelKey(up = true)
+            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> channelKey(up = false)
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> setMenu(false)
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> togglePlay()
+        }
+        // Rows depend on the mode: keep the selection on a visible one.
+        if (!menuRow.visibleFor(settings)) menuRow = ChatMenuRow.MODE
+        ui.removeCallbacks(closeMenu)
+        ui.postDelayed(closeMenu, MENU_TIMEOUT)
+    }
+
+    private fun setMenu(open: Boolean) {
+        menuOpen = open
+        ui.removeCallbacks(closeMenu)
+        if (open) {
+            if (!menuRow.visibleFor(settings)) menuRow = ChatMenuRow.MODE
+            ui.postDelayed(closeMenu, MENU_TIMEOUT)
+        }
+        menuView.visibility = if (open) View.VISIBLE else View.GONE
+        placeMenu()
+    }
+
+    private fun updateSettings(s: ChatSettings) {
+        if (s == settings) return
+        settings = s
+        s.save(this)
+        applyLayout()
+    }
+
+    /** Places the player and the chat: side by side, or the chat floating over the video. */
+    private fun applyLayout() {
+        val w = root.width
+        val h = root.height
+        if (w == 0 || h == 0) return
+        val s = settings
+        val pp = playerFrame.layoutParams as FrameLayout.LayoutParams
+        val cp = chatView.layoutParams as FrameLayout.LayoutParams
+        pp.leftMargin = 0; pp.rightMargin = 0
+        cp.leftMargin = 0; cp.topMargin = 0; cp.rightMargin = 0; cp.bottomMargin = 0
+
+        when (s.mode) {
+            ChatMode.HIDDEN -> chatView.visibility = View.GONE
+            ChatMode.SIDE -> {
+                val cw = (w * s.sideFraction).toInt()
+                cp.width = cw
+                cp.height = FrameLayout.LayoutParams.MATCH_PARENT
+                cp.gravity = if (s.sideRight) Gravity.END or Gravity.TOP else Gravity.START or Gravity.TOP
+                if (s.sideRight) pp.rightMargin = cw else pp.leftMargin = cw
+                chatView.visibility = View.VISIBLE
+            }
+            ChatMode.OVERLAY -> {
+                val (left, top, cw, ch) = s.overlayRect(w, h)
+                cp.width = cw
+                cp.height = ch
+                cp.gravity = Gravity.START or Gravity.TOP
+                cp.leftMargin = left
+                cp.topMargin = top
+                chatView.visibility = View.VISIBLE
+            }
+        }
+        playerFrame.layoutParams = pp
+        chatView.layoutParams = cp
+        placeMenu()
+    }
+
+    /** The menu goes on the side away from the chat. */
+    private fun placeMenu() {
+        val s = settings
+        val chatOnLeft = (s.mode == ChatMode.SIDE && !s.sideRight) || (s.mode == ChatMode.OVERLAY && s.cell.first == 0)
+        val mp = menuView.layoutParams as FrameLayout.LayoutParams
+        val margin = (40 * resources.displayMetrics.density).toInt()
+        mp.gravity = Gravity.CENTER_VERTICAL or (if (chatOnLeft) Gravity.END else Gravity.START)
+        mp.marginStart = margin
+        mp.marginEnd = margin
+        menuView.layoutParams = mp
     }
 
     private fun togglePlay() {
@@ -254,6 +390,7 @@ class PlayerActivity : ComponentActivity() {
 
     companion object {
         private const val EXTRA_ID = "vod_id"
+        private const val MENU_TIMEOUT = 8_000L
 
         fun start(context: Context, vodId: String) {
             context.startActivity(Intent(context, PlayerActivity::class.java).putExtra(EXTRA_ID, vodId))

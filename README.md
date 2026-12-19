@@ -14,7 +14,9 @@ Application Android TV pour regarder les archives d'un serveur [Ganymede](https:
 | OK / Lecture-Pause | Pause / reprise |
 | Gauche / Droite | −10 s / +10 s (maintenir pour aller plus vite) |
 | Haut | Barre de progression et commandes |
-| Bas ou Menu | Afficher / masquer le chat |
+| Bas ou Menu | Réglages du chat (à côté, par-dessus, masqué, fond, taille du texte) |
+| CH+ | Chat par-dessus : position (8 emplacements) · Chat à côté : gauche / droite |
+| CH− | Chat par-dessus : hauteur (20 → 100 %) · Chat à côté : largeur |
 | Retour | Quitter (la position est enregistrée) |
 
 ## Compiler
