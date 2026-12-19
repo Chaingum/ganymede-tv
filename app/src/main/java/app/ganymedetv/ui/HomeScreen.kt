@@ -120,22 +120,27 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
     var focusedKey by remember { mutableStateOf<String?>(null) }
     val windowInfo = LocalWindowInfo.current
 
+    /** Requests the focus on a card, retrying for a few frames while it is laid out. */
+    suspend fun request(key: String): Boolean {
+        repeat(20) {
+            withFrameNanos { }
+            if (runCatching { requester(key).requestFocus() }.isSuccess) return true
+        }
+        return false
+    }
+
     /**
-     * Selects a card once the screen really has the focus back: when the window regains it
-     * (back from the player), Android first puts it on the first element (the gear), which would
-     * undo an earlier request. Checked again shortly after, in case it was taken away anyway.
+     * Selects a card once the screen really has the focus back. Afterwards it only steps in again
+     * if the focus fell outside the videos (gear, channel filters, nothing): a move made by the
+     * user on the remote is never undone.
      */
     suspend fun focus(key: String): Boolean {
         snapshotFlow { windowInfo.isWindowFocused }.first { it }
-        repeat(3) { attempt ->
-            var done = false
-            repeat(20) {
-                withFrameNanos { }
-                if (!done && runCatching { requester(key).requestFocus() }.isSuccess) done = true
-            }
-            if (!done) return false
-            delay(250L * (attempt + 1))
-            if (focusedKey == key) return true
+        if (focusedKey == key) return true
+        if (!request(key)) return false
+        repeat(4) {
+            delay(200)
+            if (focusedKey == null) request(key)
         }
         return focusedKey == key
     }
@@ -176,16 +181,17 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
     }
     LaunchedEffect(refreshKey) {
         progress = runCatching { api.allProgress() }.getOrDefault(emptyList()).associateBy { it.vodId }
-        resume = runCatching { api.lastPlaybacks() }.getOrDefault(emptyList())
-            .mapNotNull { p -> if (p.vod != null && p.playback != null) p.vod to p.playback else null }
-        resumeLoaded = true
-        // Back from the player: keep the video that was playing selected, on the card it was
-        // opened from (a resume card moves to the front of its row; once finished it leaves the row).
-        val id = lastPlayed
-        if (refreshKey > 0 && id != null) {
-            val inResume = resume.any { it.first.id == id }
-            if (!(lastPlayedFromResume && inResume && focus("r:$id"))) focus("g:$id")
+        if (!resumeLoaded) {
+            // "Continue watching" is built once, when the app starts.
+            resume = runCatching { api.lastPlaybacks() }.getOrDefault(emptyList())
+                .mapNotNull { p -> if (p.vod != null && p.playback != null) p.vod to p.playback else null }
+            resumeLoaded = true
+            return@LaunchedEffect
         }
+        // Back from the player: same cards in the same order, only the progress bars move,
+        // so the card that was playing stays where it was, and stays selected.
+        resume = resume.map { (vod, pb) -> vod to (progress[vod.id] ?: pb) }
+        lastPlayed?.let { id -> focus(if (lastPlayedFromResume) "r:$id" else "g:$id") }
     }
     // On arrival: wait for both lists, then select the most recently watched video (top left),
     // or the newest video when there is nothing to continue.

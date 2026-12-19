@@ -2,6 +2,15 @@
 
 Each release on GitHub takes its notes from the matching section below.
 
+## [1.3.3] - 2026-12-19
+
+### Changed
+- "Continue watching" keeps its cards and order until the app is restarted; coming back from the player only updates the progress bars.
+
+### Fixed
+- Back from the player, the selection reliably stays on the video that was playing.
+- A move made on the remote right after coming back is no longer undone.
+
 ## [1.3.2] - 2026-12-19
 
 ### Fixed
