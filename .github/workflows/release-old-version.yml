@@ -1,16 +1,16 @@
-name: Publier une ancienne version
+name: Release an old version
 
 # Builds a past commit with the signing key and publishes it as a release.
-# Actions > "Publier une ancienne version" > Run workflow.
+# Actions > "Release an old version" > Run workflow.
 
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit à compiler (ex. 2d8ccfb pour la 1.0.0), identifiant court ou complet
+        description: Commit to build, short or full id (e.g. 2d8ccfb for 1.0.0)
         required: true
       tag:
-        description: Tag de la release (ex. v1.0.0)
+        description: Release tag (e.g. v1.0.0)
         required: true
 
 permissions:

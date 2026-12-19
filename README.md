@@ -1,49 +1,54 @@
 # Ganymede TV
 
-Application Android TV non officielle pour regarder les archives d'un serveur [Ganymede](https://github.com/Zibbp/ganymede) avec le chat synchronisé.
+**English** · [Français](README.fr.md)
 
-- Liste des vidéos archivées (filtre par chaîne), rangée « Reprendre »
-- Lecture directe du MP4 (pas de transcodage sur le NAS)
-- Chat synchronisé avec emotes Twitch, 7TV, BTTV, FFZ et badges (fournis par Ganymede)
-- Progression partagée avec le lecteur web de Ganymede (même compte)
+Unofficial Android TV app to watch the archives of a [Ganymede](https://github.com/Zibbp/ganymede) server, with the chat replayed in sync.
 
-## Télécommande pendant la lecture
+- Archived videos, filter by channel, "Continue watching" row
+- Direct MP4 playback: no transcoding on your server
+- Synced chat with Twitch, 7TV, BTTV and FFZ emotes and badges (provided by Ganymede)
+- Chat beside the video, or over it with adjustable position, height and transparency
+- Watch progress shared with Ganymede's web player (same account)
 
-| Touche | Action |
+## Remote control during playback
+
+| Key | Action |
 |---|---|
-| OK / Lecture-Pause | Pause / reprise |
-| Gauche / Droite | −10 s / +10 s (maintenir pour aller plus vite) |
-| Haut | Barre de progression et commandes |
-| Bas ou Menu | Réglages du chat (à côté, par-dessus, masqué, fond, taille du texte) |
-| CH+ | Chat par-dessus : position (8 emplacements) · Chat à côté : gauche / droite |
-| CH− | Chat par-dessus : hauteur (20 → 100 %) · Chat à côté : largeur |
-| Retour | Quitter (la position est enregistrée) |
+| OK / Play-Pause | Pause / resume |
+| Left / Right | −10 s / +10 s (hold to go faster) |
+| Up | Progress bar and controls |
+| Down or Menu | Chat settings (beside, over the video, hidden, background, text size) |
+| CH+ | Chat over the video: position (8 spots) · Chat beside: left / right |
+| CH− | Chat over the video: height (20 → 100 %) · Chat beside: width |
+| Back | Leave (position is saved) |
 
-## Installer
+## Install
 
-Télécharge l'APK de la dernière [release](../../releases), puis sur la TV (mode développeur activé) :
+Download the APK from the latest [release](../../releases), then with developer mode enabled on the TV:
 
 ```
-adb connect IP-DE-LA-TV
+adb connect TV-IP-ADDRESS
 adb install -r GanymedeTV-x.y.z.apk
 ```
 
-Au premier lancement : adresse du serveur Ganymede (par ex. `http://192.168.1.20:4800`) et compte Ganymede.
+On first launch, enter your Ganymede server address (e.g. `http://192.168.1.20:4800`) and your Ganymede account.
 
-## Compiler
+The app is currently in French only.
+
+## Build
 
 `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`
 
-Chaque push sur `main` est testé et compilé par GitHub Actions. Quand `versionName` (dans `app/build.gradle.kts`)
-change, la release `vX.Y.Z` est créée automatiquement avec l'APK signé.
+Every push to `main` is tested and built by GitHub Actions. When `versionName` (in `app/build.gradle.kts`)
+changes, the `vX.Y.Z` release is created automatically with the signed APK.
 
-## Remerciements
+## Thanks
 
-- [Ganymede](https://github.com/Zibbp/ganymede), dont cette app utilise l'API.
-- [SmartTwitchTV](https://github.com/fgl27/SmartTwitchTV), pour l'idée du chat réglable avec CH+ / CH−.
+- [Ganymede](https://github.com/Zibbp/ganymede), whose API this app uses.
+- [SmartTwitchTV](https://github.com/fgl27/SmartTwitchTV), for the idea of a chat adjusted with CH+ / CH−.
 
-Projet sans lien avec Twitch ni avec les auteurs de Ganymede.
+Not affiliated with Twitch or with the Ganymede authors.
 
-## Licence
+## License
 
 [GPL-3.0](LICENSE)

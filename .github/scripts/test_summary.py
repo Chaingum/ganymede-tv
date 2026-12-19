@@ -27,20 +27,20 @@ for f in files:
 
 out = ["## Tests"]
 if not files:
-    out.append("Aucun résultat de test trouvé : la compilation a échoué avant les tests.")
+    out.append("No test results found: the build failed before the tests ran.")
 else:
-    head = f"**{total - failed - skipped} réussis** sur {total}"
+    head = f"**{total - failed - skipped} passed** out of {total}"
     if failed:
-        head += f", **{failed} en échec**"
+        head += f", **{failed} failed**"
     if skipped:
-        head += f", {skipped} ignorés"
+        head += f", {skipped} skipped"
     out.append(head)
     if failures:
-        out.append("\n### Échecs")
+        out.append("\n### Failures")
         for suite, case, msg in failures:
             out.append(f"- **{suite} › {case}** : `{msg}`")
-        out.append("\nLe rapport complet est dans l'artefact `test-report` en bas de la page.")
-    out += ["", "<details><summary>Détail</summary>", "", "| | Fichier | Test | Durée |", "|---|---|---|---|", *rows, "", "</details>"]
+        out.append("\nThe full report is in the `test-report` artifact at the bottom of this page.")
+    out += ["", "<details><summary>Details</summary>", "", "| | File | Test | Time |", "|---|---|---|---|", *rows, "", "</details>"]
 
 text = "\n".join(out) + "\n"
 target = os.environ.get("GITHUB_STEP_SUMMARY")
