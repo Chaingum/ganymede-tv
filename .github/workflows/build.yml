@@ -49,8 +49,23 @@ jobs:
             echo "keyPassword=$KEYSTORE_PASSWORD"
           } > keystore/signing.properties
 
-      - name: Test and build
-        run: chmod +x gradlew && ./gradlew testReleaseUnitTest assembleRelease --no-daemon
+      - name: Tests
+        run: chmod +x gradlew && ./gradlew testReleaseUnitTest --no-daemon
+
+      # Shown on the run page, whether the tests passed or not.
+      - name: Test summary
+        if: always()
+        run: python3 .github/scripts/test_summary.py
+
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: app/build/reports/tests/
+
+      - name: Build
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Check the signature
         if: env.HAS_KEY == 'true'
