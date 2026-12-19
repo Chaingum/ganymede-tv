@@ -36,8 +36,6 @@ Au premier lancement : adresse du serveur Ganymede (par ex. `http://192.168.1.20
 
 Chaque push sur `main` est testé et compilé par GitHub Actions. Quand `versionName` (dans `app/build.gradle.kts`)
 change, la release `vX.Y.Z` est créée automatiquement avec l'APK signé.
-Une ancienne version peut être publiée avec l'action « Publier une ancienne version » (commit + tag).
-La clé de signature n'est pas dans le dépôt : elle vient des secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` et `KEY_ALIAS`.
 
 ## Remerciements
 
