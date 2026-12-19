@@ -41,6 +41,19 @@ adb install -r GanymedeTV-x.y.z.apk
 
 Au premier lancement : adresse du serveur Ganymede (par ex. `http://192.168.1.20:4800`) et compte Ganymede.
 
+### Mettre à jour
+
+Télécharge le nouvel APK dans les [releases](../../releases) et installe-le par-dessus l'ancien :
+
+```
+adb connect IP-DE-LA-TV
+adb install -r GanymedeTV-x.y.z.apk
+```
+
+`-r` remplace l'app en gardant ton serveur, ton compte et tes réglages du chat.
+Si `adb` répond `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, la version installée a été signée avec une autre clé
+(par ex. compilée par toi-même) : supprime-la avec `adb uninstall app.ganymedetv`, puis réinstalle (il faudra te reconnecter).
+
 L'application est pour l'instant en français uniquement.
 
 ## Compiler
