@@ -97,19 +97,28 @@ class AppLogicTest {
 
     // ---------- Chat sync ----------
 
-    private fun settle() = Thread.sleep(120)
+    /** Waits until the controller has no request in flight, however slow the machine (up to 10 s). */
+    private fun ChatController.awaitIdle() {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!runBlocking(main) { isIdle }) {
+            check(System.currentTimeMillis() < deadline) { "chat still loading after 10 s" }
+            Thread.sleep(10)
+        }
+    }
 
+    /** One tick at time t, then until what it asked for has arrived and been shown. */
     private fun ChatController.at(t: Double) {
         runBlocking(main) { tick(t) }
-        settle()
+        awaitIdle()
+        runBlocking(main) { tick(t) }
+        awaitIdle()
     }
 
     private fun chat(): ChatController {
         prefs.serverUrl = base
         val c = ChatController(api, FakeGanymede.VOD, CoroutineScope(main))
         runBlocking(main) { c.start() }
-        val deadline = System.currentTimeMillis() + 5_000
-        while (runBlocking(main) { c.status } != null && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        c.awaitIdle()
         return c
     }
 

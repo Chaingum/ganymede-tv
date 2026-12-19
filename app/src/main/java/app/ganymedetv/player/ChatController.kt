@@ -50,6 +50,9 @@ class ChatController(
     private var hasChat = true
     private var lineCounter = 0L
 
+    /** True when no chat request is in flight (lets tests wait for the fake server instead of sleeping). */
+    internal val isIdle: Boolean get() = !loading && (ready || !hasChat)
+
     fun start() {
         scope.launch {
             val emotes = async { runCatching { api.emotes(vodId) }.getOrDefault(emptyList()) }
