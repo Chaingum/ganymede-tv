@@ -1,4 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- English (default). Each string must also exist in values-fr/strings.xml (checked by TranslationsTest). -->
 <resources>
-    <string name="app_name">Ganymede TV</string>
+    <string name="app_name" translatable="false">Ganymede TV</string>
+
+    <!-- Login -->
+    <string name="login_intro">Address of your Ganymede server (e.g. http://192.168.1.20:4800) and your Ganymede account.</string>
+    <string name="login_server">Server address</string>
+    <string name="login_user">Username</string>
+    <string name="login_password">Password</string>
+    <string name="login_submit">Sign in</string>
+    <string name="login_busy">Signing in…</string>
+    <string name="error_host_not_found">Address not found: check the server address</string>
+    <string name="error_unreachable">Server unreachable: check the address and the port</string>
+    <string name="error_timeout">The server is not responding</string>
+    <string name="error_credentials">Wrong username or password</string>
+    <string name="error_code">Error %1$d</string>
+    <string name="error_sign_in">Sign-in failed</string>
+
+    <!-- Home -->
+    <string name="home_continue">Continue watching</string>
+    <string name="home_all_channels">All channels</string>
+    <string name="home_videos_title">Videos</string>
+    <plurals name="home_videos_count">
+        <item quantity="one">%1$d video</item>
+        <item quantity="other">%1$d videos</item>
+    </plurals>
+    <string name="home_empty">No archived videos.</string>
+    <string name="home_load_error">Could not load the videos: %1$s</string>
+    <string name="home_watched">Watched</string>
+    <string name="home_untitled">Untitled</string>
+    <string name="home_settings">Settings</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_auto">Automatic (TV language)</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_signed_in">%1$s on %2$s</string>
+    <string name="settings_logout">Sign out</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <!-- Player -->
+    <string name="player_error">Playback failed: %1$s</string>
+    <string name="player_not_found">Video not found: %1$s</string>
+    <string name="player_resume">Resuming at %1$s</string>
+    <string name="player_chat_position">Chat: %1$s</string>
+    <string name="player_chat_height">Chat height: %1$d %%</string>
+    <string name="player_chat_width">Chat width: %1$d %%</string>
+    <string name="player_chat_right">Chat on the right</string>
+    <string name="player_chat_left">Chat on the left</string>
+    <string name="player_chat_hidden">Chat hidden: press Down to show it</string>
+
+    <!-- Chat -->
+    <string name="chat_title">Chat</string>
+    <string name="chat_loading">Loading the chat…</string>
+    <string name="chat_none">No archived chat for this video</string>
+    <string name="chat_retry">Chat unavailable, retrying…</string>
+    <string name="chat_menu_title">Chat settings</string>
+    <string name="chat_menu_hint">Up/Down: choose · Left/Right: change · Back: close</string>
+    <string name="chat_mode_side">Beside the video</string>
+    <string name="chat_mode_overlay">Over the video</string>
+    <string name="chat_mode_hidden">Hidden</string>
+    <string name="menu_mode">Display</string>
+    <string name="menu_position">Position (CH+)</string>
+    <string name="menu_height">Height (CH−)</string>
+    <string name="menu_background">Background</string>
+    <string name="menu_side">Side</string>
+    <string name="menu_width">Width</string>
+    <string name="menu_text">Text</string>
+    <string name="value_screen_percent">%1$d %% of the screen</string>
+    <string name="value_transparent">Transparent</string>
+    <string name="value_opaque">%1$d %% opaque</string>
+    <string name="value_right">Right</string>
+    <string name="value_left">Left</string>
+    <string name="text_size_xs">Very small</string>
+    <string name="text_size_s">Small</string>
+    <string name="text_size_m">Normal</string>
+    <string name="text_size_l">Large</string>
+    <string name="text_size_xl">Very large</string>
+    <string name="pos_bottom_right">bottom right</string>
+    <string name="pos_middle_right">middle right</string>
+    <string name="pos_top_right">top right</string>
+    <string name="pos_top_center">top center</string>
+    <string name="pos_top_left">top left</string>
+    <string name="pos_middle_left">middle left</string>
+    <string name="pos_bottom_left">bottom left</string>
+    <string name="pos_bottom_center">bottom center</string>
 </resources>

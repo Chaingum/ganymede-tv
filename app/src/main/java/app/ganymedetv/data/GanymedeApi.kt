@@ -68,8 +68,8 @@ class GanymedeApi(private val prefs: SessionStore, val http: OkHttpClient) {
         val req = Request.Builder().url("$base/api/v1/auth/login").post(body).build()
         http.newCall(req).execute().use { resp ->
             val text = resp.body?.string().orEmpty()
-            if (!resp.isSuccessful) throw ApiException(resp.code, extractMessage(text) ?: "Connexion refusée (${resp.code})")
-            val cookie = sessionCookie(resp) ?: throw ApiException(resp.code, "Ganymede n'a pas renvoyé de session")
+            if (!resp.isSuccessful) throw ApiException(resp.code, extractMessage(text) ?: "Sign-in refused (${resp.code})")
+            val cookie = sessionCookie(resp) ?: throw ApiException(resp.code, "Ganymede returned no session")
             prefs.serverUrl = base
             prefs.username = username
             prefs.password = password
@@ -182,16 +182,16 @@ class GanymedeApi(private val prefs: SessionStore, val http: OkHttpClient) {
                 }
                 // Session expired: sign in again with the saved credentials, then retry once.
                 if (code == 401 && auth && attempt == 0 && relogin()) continue
-                if (code !in 200..299) throw ApiException(code, extractMessage(text) ?: "Erreur $code")
+                if (code !in 200..299) throw ApiException(code, extractMessage(text) ?: "HTTP $code")
                 return@withContext text
             }
-            throw ApiException(401, "Session expirée, reconnecte-toi")
+            throw ApiException(401, "Session expired")
         }
 
     private fun <T> decodeData(text: String, ser: KSerializer<T>): T {
         val root = json.parseToJsonElement(text).jsonObject
         val data: JsonElement = root["data"] ?: JsonNull
-        if (data is JsonNull) throw ApiException(200, extractMessage(text) ?: "Réponse vide")
+        if (data is JsonNull) throw ApiException(200, extractMessage(text) ?: "Empty response")
         return json.decodeFromJsonElement(ser, data)
     }
 

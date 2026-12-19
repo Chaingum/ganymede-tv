@@ -21,8 +21,11 @@ android {
         applicationId = "app.ganymedetv"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
+
+        // Languages of the app (values-xx folders). Keeps library texts in the same languages.
+        resourceConfigurations += listOf("en", "fr")
     }
 
     signingConfigs {
@@ -52,6 +55,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
@@ -71,6 +75,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.tv:tv-material:1.0.0")
+    implementation("androidx.compose.material:material-icons-core")
 
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")

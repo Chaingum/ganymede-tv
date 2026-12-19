@@ -12,6 +12,8 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
+import app.ganymedetv.R
+import app.ganymedetv.Txt
 import app.ganymedetv.data.Comment
 import app.ganymedetv.data.GanymedeApi
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +36,7 @@ class ChatController(
 ) {
     val assets = ChatAssets(api)
     val lines = mutableStateListOf<ChatLine>()
-    var status by mutableStateOf<String?>("Chargement du chat…")
+    var status by mutableStateOf<Txt?>(Txt(R.string.chat_loading))
         private set
 
     private var ready = false
@@ -123,9 +125,9 @@ class ChatController(
         if (code == 500 || code == 404) {
             // No chat file for this video.
             hasChat = false
-            status = "Pas de chat archivé pour cette vidéo"
+            status = Txt(R.string.chat_none)
         } else {
-            status = "Chat indisponible, nouvel essai…"
+            status = Txt(R.string.chat_retry)
             retryAt = System.currentTimeMillis() + 5_000
         }
     }
@@ -154,7 +156,7 @@ class ChatController(
             }
             m.reply?.takeIf { it.parentDisplayName.isNotBlank() }?.let { r ->
                 withStyle(SpanStyle(color = Color(0xFF9A9AA3), fontSize = 12.sp)) {
-                    append("↪ @${r.parentDisplayName} : ${r.parentMsgBody.take(80)}\n")
+                    append("↪ @${r.parentDisplayName}: ${r.parentMsgBody.take(80)}\n")
                 }
             }
             m.userBadges.orEmpty().forEach { b ->
@@ -167,7 +169,7 @@ class ChatController(
             withStyle(SpanStyle(color = nameColor, fontWeight = FontWeight.Bold)) {
                 append(c.commenter?.displayName?.ifBlank { null } ?: c.commenter?.name ?: "?")
             }
-            append(if (m.isAction) " " else " : ")
+            append(if (m.isAction) " " else ": ")
             if (m.isAction) pushStyle(SpanStyle(color = nameColor, fontStyle = FontStyle.Italic))
             val fragments = m.fragments.orEmpty()
             if (fragments.isEmpty()) appendWords(m.body) else fragments.forEach { f ->

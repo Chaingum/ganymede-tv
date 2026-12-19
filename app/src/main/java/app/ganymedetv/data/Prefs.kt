@@ -43,10 +43,6 @@ class Prefs(context: Context, private val secrets: Secrets = KeystoreSecrets()) 
         get() = sp.getString("pass", null)?.let { runCatching { secrets.decrypt(it) }.getOrNull() } ?: ""
         set(v) = sp.edit().putString("pass", secrets.encrypt(v)).apply()
 
-    var chatVisible: Boolean
-        get() = sp.getBoolean("chat_visible", true)
-        set(v) = sp.edit().putBoolean("chat_visible", v).apply()
-
     val isConfigured: Boolean get() = serverUrl.isNotBlank() && username.isNotBlank()
 
     fun logout() {

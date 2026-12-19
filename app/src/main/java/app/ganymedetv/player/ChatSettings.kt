@@ -1,8 +1,13 @@
 package app.ganymedetv.player
 
 import android.content.Context
+import androidx.annotation.StringRes
+import app.ganymedetv.R
+import app.ganymedetv.Txt
 
-enum class ChatMode(val label: String) { SIDE("À côté de la vidéo"), OVERLAY("Par-dessus la vidéo"), HIDDEN("Masqué") }
+enum class ChatMode(@StringRes val label: Int) {
+    SIDE(R.string.chat_mode_side), OVERLAY(R.string.chat_mode_overlay), HIDDEN(R.string.chat_mode_hidden)
+}
 
 /**
  * How the chat is shown. Positions and sizes follow SmartTwitchTV:
@@ -53,12 +58,8 @@ data class ChatSettings(
     fun nextPosition() = copy(position = (position + 1) % POSITIONS.size)
     fun nextSize() = copy(size = (size + 1) % HEIGHTS.size)
 
-    fun positionLabel(): String {
-        val (c, r) = cell
-        val row = listOf("en haut", "au milieu", "en bas")[r]
-        val col = listOf("à gauche", "au centre", "à droite")[c]
-        return if (r == 1 && c == 1) "au centre" else "$row $col"
-    }
+    @StringRes
+    fun positionLabel(): Int = POSITION_LABELS[position]
 
     fun save(context: Context) {
         context.getSharedPreferences("chat", Context.MODE_PRIVATE).edit()
@@ -79,6 +80,13 @@ data class ChatSettings(
         val TEXT_SIZES = listOf(12f, 13.5f, 15f, 17f, 19f)
         const val OVERLAY_WIDTH = 0.25f
         val POSITIONS = listOf(2 to 2, 2 to 1, 2 to 0, 1 to 0, 0 to 0, 0 to 1, 0 to 2, 1 to 2)
+        val POSITION_LABELS = listOf(
+            R.string.pos_bottom_right, R.string.pos_middle_right, R.string.pos_top_right, R.string.pos_top_center,
+            R.string.pos_top_left, R.string.pos_middle_left, R.string.pos_bottom_left, R.string.pos_bottom_center,
+        )
+        val TEXT_SIZE_LABELS = listOf(
+            R.string.text_size_xs, R.string.text_size_s, R.string.text_size_m, R.string.text_size_l, R.string.text_size_xl,
+        )
 
         fun load(context: Context): ChatSettings {
             val sp = context.getSharedPreferences("chat", Context.MODE_PRIVATE)
@@ -97,9 +105,9 @@ data class ChatSettings(
 }
 
 /** Rows of the chat menu opened with the Down key. */
-enum class ChatMenuRow(val title: String) {
-    MODE("Affichage"), POSITION("Position (CH+)"), SIZE("Hauteur (CH−)"), OPACITY("Fond"),
-    SIDE("Côté"), WIDTH("Largeur"), TEXT("Texte");
+enum class ChatMenuRow(@StringRes val title: Int) {
+    MODE(R.string.menu_mode), POSITION(R.string.menu_position), SIZE(R.string.menu_height), OPACITY(R.string.menu_background),
+    SIDE(R.string.menu_side), WIDTH(R.string.menu_width), TEXT(R.string.menu_text);
 
     fun visibleFor(s: ChatSettings) = when (this) {
         MODE, TEXT -> true
@@ -107,14 +115,15 @@ enum class ChatMenuRow(val title: String) {
         SIDE, WIDTH -> s.mode == ChatMode.SIDE
     }
 
-    fun value(s: ChatSettings): String = when (this) {
-        MODE -> s.mode.label
-        POSITION -> s.positionLabel()
-        SIZE -> "${(s.heightFraction * 100).toInt()} % de l'écran"
-        OPACITY -> if (s.opacity == 0) "Transparent" else "Opaque à ${(ChatSettings.OPACITIES[s.opacity] * 100).toInt()} %"
-        SIDE -> if (s.sideRight) "À droite" else "À gauche"
-        WIDTH -> "${(s.sideFraction * 100).toInt()} % de l'écran"
-        TEXT -> listOf("Très petit", "Petit", "Normal", "Grand", "Très grand")[s.textSize]
+    fun value(s: ChatSettings): Txt = when (this) {
+        MODE -> Txt(s.mode.label)
+        POSITION -> Txt(s.positionLabel())
+        SIZE -> Txt(R.string.value_screen_percent, (s.heightFraction * 100).toInt())
+        OPACITY -> if (s.opacity == 0) Txt(R.string.value_transparent)
+        else Txt(R.string.value_opaque, (ChatSettings.OPACITIES[s.opacity] * 100).toInt())
+        SIDE -> Txt(if (s.sideRight) R.string.value_right else R.string.value_left)
+        WIDTH -> Txt(R.string.value_screen_percent, (s.sideFraction * 100).toInt())
+        TEXT -> Txt(ChatSettings.TEXT_SIZE_LABELS[s.textSize])
     }
 
     fun change(s: ChatSettings, d: Int): ChatSettings {

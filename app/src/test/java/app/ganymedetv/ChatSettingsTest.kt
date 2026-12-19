@@ -16,8 +16,9 @@ class ChatSettingsTest {
         var s = ChatSettings(mode = ChatMode.OVERLAY)
         val labels = (0 until 9).map { s.positionLabel().also { _ -> s = s.nextPosition() } }
         assertEquals(
-            listOf("en bas à droite", "au milieu à droite", "en haut à droite", "en haut au centre",
-                "en haut à gauche", "au milieu à gauche", "en bas à gauche", "en bas au centre", "en bas à droite"),
+            listOf(R.string.pos_bottom_right, R.string.pos_middle_right, R.string.pos_top_right, R.string.pos_top_center,
+                R.string.pos_top_left, R.string.pos_middle_left, R.string.pos_bottom_left, R.string.pos_bottom_center,
+                R.string.pos_bottom_right),
             labels,
         )
     }
@@ -64,7 +65,8 @@ class ChatSettingsTest {
         assertEquals(0.5f, s.backgroundAlpha)
         repeat(10) { s = ChatMenuRow.OPACITY.change(s, -1) }
         assertEquals(0f, s.backgroundAlpha)
-        assertEquals("Transparent", ChatMenuRow.OPACITY.value(s))
+        assertEquals(Txt(R.string.value_transparent), ChatMenuRow.OPACITY.value(s))
+        assertEquals(Txt(R.string.value_opaque, 50), ChatMenuRow.OPACITY.value(s.copy(opacity = 2)))
         s = ChatMenuRow.MODE.change(s, +1)
         assertEquals(ChatMode.HIDDEN, s.mode)
         s = ChatMenuRow.MODE.change(s, +1)

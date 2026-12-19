@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Français -->
+<resources>
+    <!-- Connexion -->
+    <string name="login_intro">Adresse de ton serveur Ganymede (par ex. http://192.168.1.20:4800) et ton compte Ganymede.</string>
+    <string name="login_server">Adresse du serveur</string>
+    <string name="login_user">Utilisateur</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_submit">Se connecter</string>
+    <string name="login_busy">Connexion…</string>
+    <string name="error_host_not_found">Adresse introuvable : vérifie l\'adresse du serveur</string>
+    <string name="error_unreachable">Serveur injoignable : vérifie l\'adresse et le port</string>
+    <string name="error_timeout">Le serveur ne répond pas</string>
+    <string name="error_credentials">Utilisateur ou mot de passe incorrect</string>
+    <string name="error_code">Erreur %1$d</string>
+    <string name="error_sign_in">Connexion impossible</string>
+
+    <!-- Accueil -->
+    <string name="home_continue">Reprendre</string>
+    <string name="home_all_channels">Toutes les chaînes</string>
+    <string name="home_videos_title">Vidéos</string>
+    <plurals name="home_videos_count">
+        <item quantity="one">%1$d vidéo</item>
+        <item quantity="many">%1$d vidéos</item>
+        <item quantity="other">%1$d vidéos</item>
+    </plurals>
+    <string name="home_empty">Aucune vidéo archivée.</string>
+    <string name="home_load_error">Impossible de charger les vidéos : %1$s</string>
+    <string name="home_watched">Vu</string>
+    <string name="home_untitled">Sans titre</string>
+    <string name="home_settings">Réglages</string>
+
+    <!-- Réglages -->
+    <string name="settings_title">Réglages</string>
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_auto">Automatique (langue de la TV)</string>
+    <string name="settings_account">Compte</string>
+    <string name="settings_signed_in">%1$s sur %2$s</string>
+    <string name="settings_logout">Se déconnecter</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <!-- Lecteur -->
+    <string name="player_error">Lecture impossible : %1$s</string>
+    <string name="player_not_found">Vidéo introuvable : %1$s</string>
+    <string name="player_resume">Reprise à %1$s</string>
+    <string name="player_chat_position">Chat %1$s</string>
+    <string name="player_chat_height">Hauteur du chat : %1$d %%</string>
+    <string name="player_chat_width">Largeur du chat : %1$d %%</string>
+    <string name="player_chat_right">Chat à droite</string>
+    <string name="player_chat_left">Chat à gauche</string>
+    <string name="player_chat_hidden">Chat masqué : touche Bas pour l\'afficher</string>
+
+    <!-- Chat -->
+    <string name="chat_title">Chat</string>
+    <string name="chat_loading">Chargement du chat…</string>
+    <string name="chat_none">Pas de chat archivé pour cette vidéo</string>
+    <string name="chat_retry">Chat indisponible, nouvel essai…</string>
+    <string name="chat_menu_title">Réglages du chat</string>
+    <string name="chat_menu_hint">Haut/Bas : choisir · Gauche/Droite : changer · Retour : fermer</string>
+    <string name="chat_mode_side">À côté de la vidéo</string>
+    <string name="chat_mode_overlay">Par-dessus la vidéo</string>
+    <string name="chat_mode_hidden">Masqué</string>
+    <string name="menu_mode">Affichage</string>
+    <string name="menu_position">Position (CH+)</string>
+    <string name="menu_height">Hauteur (CH−)</string>
+    <string name="menu_background">Fond</string>
+    <string name="menu_side">Côté</string>
+    <string name="menu_width">Largeur</string>
+    <string name="menu_text">Texte</string>
+    <string name="value_screen_percent">%1$d %% de l\'écran</string>
+    <string name="value_transparent">Transparent</string>
+    <string name="value_opaque">Opaque à %1$d %%</string>
+    <string name="value_right">À droite</string>
+    <string name="value_left">À gauche</string>
+    <string name="text_size_xs">Très petit</string>
+    <string name="text_size_s">Petit</string>
+    <string name="text_size_m">Normal</string>
+    <string name="text_size_l">Grand</string>
+    <string name="text_size_xl">Très grand</string>
+    <string name="pos_bottom_right">en bas à droite</string>
+    <string name="pos_middle_right">au milieu à droite</string>
+    <string name="pos_top_right">en haut à droite</string>
+    <string name="pos_top_center">en haut au centre</string>
+    <string name="pos_top_left">en haut à gauche</string>
+    <string name="pos_middle_left">au milieu à gauche</string>
+    <string name="pos_bottom_left">en bas à gauche</string>
+    <string name="pos_bottom_center">en bas au centre</string>
+</resources>

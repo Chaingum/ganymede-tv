@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -29,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Button
 import androidx.tv.material3.Text
+import app.ganymedetv.R
+import app.ganymedetv.Txt
 import app.ganymedetv.data.GanymedeApi
 import app.ganymedetv.data.Prefs
 import kotlinx.coroutines.launch
@@ -38,7 +41,7 @@ fun LoginScreen(api: GanymedeApi, prefs: Prefs, onDone: () -> Unit) {
     var server by remember { mutableStateOf(prefs.serverUrl.ifBlank { "http://" }) }
     var user by remember { mutableStateOf(prefs.username) }
     var pass by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Txt?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val first = remember { FocusRequester() }
@@ -47,34 +50,34 @@ fun LoginScreen(api: GanymedeApi, prefs: Prefs, onDone: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(Background), contentAlignment = Alignment.Center) {
         Column(Modifier.width(520.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Ganymede TV", fontSize = 32.sp, color = Accent)
+            Text(stringResource(R.string.app_name), fontSize = 32.sp, color = Accent)
             Text(
-                "Adresse de ton serveur Ganymede (par ex. http://192.168.1.20:4800) et ton compte Ganymede.",
+                stringResource(R.string.login_intro),
                 color = TextMuted, fontSize = 15.sp,
             )
             OutlinedTextField(
                 value = server, onValueChange = { server = it },
-                label = { androidx.compose.material3.Text("Adresse du serveur") },
+                label = { androidx.compose.material3.Text(stringResource(R.string.login_server)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
                 modifier = Modifier.focusRequester(first).width(520.dp),
             )
             OutlinedTextField(
                 value = user, onValueChange = { user = it },
-                label = { androidx.compose.material3.Text("Utilisateur") },
+                label = { androidx.compose.material3.Text(stringResource(R.string.login_user)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.width(520.dp),
             )
             OutlinedTextField(
                 value = pass, onValueChange = { pass = it },
-                label = { androidx.compose.material3.Text("Mot de passe") },
+                label = { androidx.compose.material3.Text(stringResource(R.string.login_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                 modifier = Modifier.width(520.dp),
             )
-            error?.let { Text(it, color = Color(0xFFFF6B6B), fontSize = 15.sp) }
+            error?.let { Text(it.get(), color = Color(0xFFFF6B6B), fontSize = 15.sp) }
             Spacer(Modifier.height(4.dp))
             Button(
                 enabled = !busy,
@@ -88,15 +91,16 @@ fun LoginScreen(api: GanymedeApi, prefs: Prefs, onDone: () -> Unit) {
                         busy = false
                     }
                 },
-            ) { Text(if (busy) "Connexion…" else "Se connecter") }
+            ) { Text(stringResource(if (busy) R.string.login_busy else R.string.login_submit)) }
         }
     }
 }
 
-private fun friendlyError(t: Throwable): String = when (t) {
-    is java.net.UnknownHostException -> "Adresse introuvable : vérifie l'adresse du serveur"
-    is java.net.ConnectException -> "Serveur injoignable : vérifie l'adresse et le port"
-    is java.net.SocketTimeoutException -> "Le serveur ne répond pas"
-    is app.ganymedetv.data.ApiException -> if (t.code == 400 || t.code == 401) "Utilisateur ou mot de passe incorrect" else t.message ?: "Erreur ${t.code}"
-    else -> t.message ?: "Connexion impossible"
+private fun friendlyError(t: Throwable): Txt = when (t) {
+    is java.net.UnknownHostException -> Txt(R.string.error_host_not_found)
+    is java.net.ConnectException -> Txt(R.string.error_unreachable)
+    is java.net.SocketTimeoutException -> Txt(R.string.error_timeout)
+    is app.ganymedetv.data.ApiException ->
+        if (t.code == 400 || t.code == 401) Txt(R.string.error_credentials) else Txt(R.string.error_code, t.code)
+    else -> Txt(R.string.error_sign_in)
 }

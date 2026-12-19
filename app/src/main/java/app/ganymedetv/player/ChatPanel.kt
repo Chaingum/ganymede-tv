@@ -22,7 +22,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import app.ganymedetv.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +53,7 @@ fun ChatPanel(chat: ChatController, settings: ChatSettings) {
     ) {
         if (!overlay) {
             Text(
-                "Chat",
+                stringResource(R.string.chat_title),
                 color = Color(0xFFEFEFF1),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
@@ -60,7 +62,7 @@ fun ChatPanel(chat: ChatController, settings: ChatSettings) {
         }
         chat.status?.let {
             Text(
-                it, color = Color(0xFFADADB8), fontSize = 13.sp,
+                it.get(), color = Color(0xFFADADB8), fontSize = 13.sp,
                 style = TextStyle(shadow = shadow),
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
@@ -120,7 +122,7 @@ fun ChatMenu(settings: ChatSettings, selected: ChatMenuRow) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
-            "Réglages du chat", color = Color(0xFFBF94FF), fontWeight = FontWeight.Bold, fontSize = 16.sp,
+            stringResource(R.string.chat_menu_title), color = Color(0xFFBF94FF), fontWeight = FontWeight.Bold, fontSize = 16.sp,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
         )
         ChatMenuRow.entries.filter { it.visibleFor(settings) }.forEach { row ->
@@ -132,17 +134,17 @@ fun ChatMenu(settings: ChatSettings, selected: ChatMenuRow) {
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(row.title, color = Color(0xFFADADB8), fontSize = 14.sp)
+                Text(stringResource(row.title), color = Color(0xFFADADB8), fontSize = 14.sp)
                 Spacer(Modifier.weight(1f))
                 Text(
-                    if (on) "‹  ${row.value(settings)}  ›" else row.value(settings),
+                    row.value(settings).get().let { if (on) "‹  $it  ›" else it },
                     color = Color.White, fontSize = 15.sp,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
                 )
             }
         }
         Text(
-            "Haut/Bas : choisir · Gauche/Droite : changer · Retour : fermer",
+            stringResource(R.string.chat_menu_hint),
             color = Color(0xFF8A8A93), fontSize = 11.sp,
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
         )

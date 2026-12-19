@@ -54,7 +54,9 @@ adb install -r GanymedeTV-x.y.z.apk
 Si `adb` répond `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, la version installée a été signée avec une autre clé
 (par ex. compilée par toi-même) : supprime-la avec `adb uninstall app.ganymedetv`, puis réinstalle (il faudra te reconnecter).
 
-L'application est pour l'instant en français uniquement.
+L'app suit la langue de la TV (anglais, français ; anglais pour toute autre langue). Pour en choisir une autre : roue crantée sur l'accueil → Langue.
+
+Pour ajouter une langue : copie `app/src/main/res/values/strings.xml` dans `values-xx/`, traduis-le, et ajoute `xx` à `AppLanguage.AVAILABLE` et à `resourceConfigurations` dans `app/build.gradle.kts`. Un test vérifie qu'il ne manque rien.
 
 ## Compiler
 

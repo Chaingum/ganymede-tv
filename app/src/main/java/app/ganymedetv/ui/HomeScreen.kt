@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalTvMaterial3Api::class)
+@file:OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
 
 package app.ganymedetv.ui
 
@@ -31,21 +31,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.tv.material3.Icon
+import androidx.tv.material3.IconButton
 import androidx.tv.material3.Card
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.Text
+import app.ganymedetv.BuildConfig
+import app.ganymedetv.R
 import app.ganymedetv.data.Channel
 import app.ganymedetv.data.GanymedeApi
 import app.ganymedetv.data.Playback
@@ -55,12 +64,13 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.launch
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 private const val PAGE = 40
 
 @Composable
-fun HomeScreen(api: GanymedeApi, refreshKey: Int, onLogout: () -> Unit) {
+fun HomeScreen(api: GanymedeApi, refreshKey: Int, onSettings: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -70,6 +80,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onLogout: () -> Unit) {
     var total by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    val locale = LocalConfiguration.current.locales[0]
     var progress by remember { mutableStateOf<Map<String, Playback>>(emptyMap()) }
     var resume by remember { mutableStateOf<List<Pair<Vod, Playback>>>(emptyList()) }
     val firstFocus = remember { FocusRequester() }
@@ -88,7 +99,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onLogout: () -> Unit) {
                         error = null
                     }
                 }
-                .onFailure { error = "Impossible de charger les vidéos : ${it.message}" }
+                .onFailure { error = it.message ?: it.javaClass.simpleName }
             loading = false
         }
     }
@@ -122,20 +133,28 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onLogout: () -> Unit) {
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Ganymede", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Accent)
+                Text(stringResource(R.string.app_name), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Accent)
+                Text(
+                    "v${BuildConfig.VERSION_NAME}",
+                    fontSize = 13.sp,
+                    color = TextMuted.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(start = 10.dp, top = 8.dp),
+                )
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onLogout) { Text("Déconnexion") }
+                IconButton(onClick = onSettings) {
+                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.home_settings))
+                }
             }
         }
 
         if (resume.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Reprendre")
+                    SectionTitle(stringResource(R.string.home_continue))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                         items(resume, key = { "r" + it.first.id }) { (vod, pb) ->
                             val mod = if (vod.id == resume.first().first.id) Modifier.focusRequester(firstFocus) else Modifier
-                            VodCard(api, vod, pb, mod.width(300.dp)) { PlayerActivity.start(ctx, vod.id) }
+                            VodCard(api, vod, pb, locale, mod.width(300.dp)) { PlayerActivity.start(ctx, vod.id) }
                         }
                     }
                 }
@@ -146,7 +165,7 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onLogout: () -> Unit) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
                     item {
-                        FilterChip(selected = channelId == null, onClick = { channelId = null }) { Text("Toutes les chaînes") }
+                        FilterChip(selected = channelId == null, onClick = { channelId = null }) { Text(stringResource(R.string.home_all_channels)) }
                     }
                     items(channels, key = { it.id }) { ch ->
                         FilterChip(selected = channelId == ch.id, onClick = { channelId = ch.id }) {
@@ -158,21 +177,21 @@ fun HomeScreen(api: GanymedeApi, refreshKey: Int, onLogout: () -> Unit) {
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SectionTitle(if (total > 0) "Vidéos ($total)" else "Vidéos")
+            SectionTitle(if (total > 0) pluralStringResource(R.plurals.home_videos_count, total, total) else stringResource(R.string.home_videos_title))
         }
 
         error?.let { msg ->
-            item(span = { GridItemSpan(maxLineSpan) }) { Text(msg, color = Color(0xFFFF6B6B)) }
+            item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.home_load_error, msg), color = Color(0xFFFF6B6B)) }
         }
 
         itemsIndexed(vods, key = { _, v -> v.id }) { index, vod ->
             if (index >= vods.size - 8 && vods.size < total) LaunchedEffect(vods.size) { loadMore() }
             val mod = if (index == 0 && resume.isEmpty()) Modifier.focusRequester(firstFocus) else Modifier
-            VodCard(api, vod, progress[vod.id], mod) { PlayerActivity.start(ctx, vod.id) }
+            VodCard(api, vod, progress[vod.id], locale, mod) { PlayerActivity.start(ctx, vod.id) }
         }
 
         if (!loading && vods.isEmpty() && error == null) {
-            item(span = { GridItemSpan(maxLineSpan) }) { Text("Aucune vidéo archivée.", color = TextMuted) }
+            item(span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.home_empty), color = TextMuted) }
         }
     }
 }
@@ -183,7 +202,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun VodCard(api: GanymedeApi, vod: Vod, playback: Playback?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun VodCard(api: GanymedeApi, vod: Vod, playback: Playback?, locale: Locale, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = modifier) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color(0xFF26262C))) {
             AsyncImage(
@@ -206,7 +225,7 @@ private fun VodCard(api: GanymedeApi, vod: Vod, playback: Playback?, modifier: M
             }
             if (playback?.status == "finished") {
                 Text(
-                    "Vu",
+                    stringResource(R.string.home_watched),
                     fontSize = 12.sp,
                     color = Color.White,
                     modifier = Modifier
@@ -224,14 +243,14 @@ private fun VodCard(api: GanymedeApi, vod: Vod, playback: Playback?, modifier: M
         }
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
             Text(
-                vod.title.ifBlank { "Sans titre" },
+                vod.title.ifBlank { stringResource(R.string.home_untitled) },
                 fontSize = 14.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = Color(0xFFEFEFF1),
             )
             Text(
-                listOf(vod.channelName, formatDate(vod.streamedAt)).filter { it.isNotBlank() }.joinToString(" · "),
+                listOf(vod.channelName, formatDate(vod.streamedAt, locale)).filter { it.isNotBlank() }.joinToString(" · "),
                 fontSize = 12.sp,
                 maxLines = 1,
                 color = TextMuted,
@@ -240,7 +259,7 @@ private fun VodCard(api: GanymedeApi, vod: Vod, playback: Playback?, modifier: M
     }
 }
 
-private val dateFormat = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.FRENCH)
-
-private fun formatDate(iso: String): String =
-    runCatching { OffsetDateTime.parse(iso).format(dateFormat) }.getOrDefault("")
+/** Medium date in the app's language: "Dec 18, 2026" / "18 déc. 2026". */
+private fun formatDate(iso: String, locale: Locale): String = runCatching {
+    OffsetDateTime.parse(iso).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+}.getOrDefault("")

@@ -25,6 +25,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import app.ganymedetv.AppLanguage
 import app.ganymedetv.GanymedeApp
 import app.ganymedetv.R
 import app.ganymedetv.data.Vod
@@ -72,6 +73,10 @@ class PlayerActivity : ComponentActivity() {
     private var seekTarget = -1L
     private val endSeek = Runnable { seekTarget = -1L }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -101,7 +106,7 @@ class PlayerActivity : ComponentActivity() {
         playerView.setShowPreviousButton(false)
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                showOverlay("Lecture impossible : ${error.errorCodeName}", 8_000)
+                showOverlay(getString(R.string.player_error, error.errorCodeName), 8_000)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -120,7 +125,7 @@ class PlayerActivity : ComponentActivity() {
 
     private suspend fun load() {
         val v = runCatching { app.api.vod(vodId) }.getOrElse {
-            Toast.makeText(this, "Vidéo introuvable : ${it.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.player_not_found, it.message ?: ""), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -133,7 +138,7 @@ class PlayerActivity : ComponentActivity() {
             (v.duration == 0 || progress.time < v.duration - 20)
         ) {
             startMs = progress.time * 1000L
-            showOverlay("Reprise à ${formatTime(startMs)}", 2_500)
+            showOverlay(getString(R.string.player_resume, formatTime(startMs)), 2_500)
         }
 
         player.setMediaItem(MediaItem.fromUri(app.api.mediaUrl(v.videoPath)), startMs)
@@ -244,15 +249,23 @@ class PlayerActivity : ComponentActivity() {
             ChatMode.OVERLAY -> {
                 val n = if (up) s.nextPosition() else s.nextSize()
                 updateSettings(n)
-                showOverlay(if (up) "Chat ${n.positionLabel()}" else "Hauteur du chat : ${(n.heightFraction * 100).toInt()} %", 1_200)
+                showOverlay(
+                    if (up) getString(R.string.player_chat_position, getString(n.positionLabel()))
+                    else getString(R.string.player_chat_height, (n.heightFraction * 100).toInt()),
+                    1_200,
+                )
             }
             ChatMode.SIDE -> {
                 val n = if (up) s.copy(sideRight = !s.sideRight)
                 else s.copy(sideWidth = (s.sideWidth + 1) % ChatSettings.SIDE_WIDTHS.size)
                 updateSettings(n)
-                showOverlay(if (up) (if (n.sideRight) "Chat à droite" else "Chat à gauche") else "Largeur du chat : ${(n.sideFraction * 100).toInt()} %", 1_200)
+                showOverlay(
+                    if (up) getString(if (n.sideRight) R.string.player_chat_right else R.string.player_chat_left)
+                    else getString(R.string.player_chat_width, (n.sideFraction * 100).toInt()),
+                    1_200,
+                )
             }
-            ChatMode.HIDDEN -> showOverlay("Chat masqué : touche Bas pour l'afficher", 1_500)
+            ChatMode.HIDDEN -> showOverlay(getString(R.string.player_chat_hidden), 1_500)
         }
     }
 
