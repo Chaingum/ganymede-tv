@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Night sky behind the moon. Generated with the banner's palette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0"
+                android:endX="108" android:endY="108"
+                android:startColor="#120A2E" android:endColor="#3A1A8A" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#99FFFFFF" android:pathData="M34.75,57.18 a0.38,0.38 0 1,0 0.76,0 a0.38,0.38 0 1,0 -0.76,0 Z" />
+    <path android:fillColor="#B7FFFFFF" android:pathData="M62.80,22.72 a0.25,0.25 0 1,0 0.51,0 a0.25,0.25 0 1,0 -0.51,0 Z" />
+    <path android:fillColor="#88FFFFFF" android:pathData="M36.08,34.87 a0.60,0.60 0 1,0 1.20,0 a0.60,0.60 0 1,0 -1.20,0 Z" />
+    <path android:fillColor="#60FFFFFF" android:pathData="M77.75,52.30 a0.47,0.47 0 1,0 0.95,0 a0.47,0.47 0 1,0 -0.95,0 Z" />
+    <path android:fillColor="#ABFFFFFF" android:pathData="M63.28,80.50 a0.43,0.43 0 1,0 0.87,0 a0.43,0.43 0 1,0 -0.87,0 Z" />
+    <path android:fillColor="#98FFFFFF" android:pathData="M65.83,22.61 a0.52,0.52 0 1,0 1.03,0 a0.52,0.52 0 1,0 -1.03,0 Z" />
+    <path android:fillColor="#89FFFFFF" android:pathData="M39.14,20.23 a0.55,0.55 0 1,0 1.11,0 a0.55,0.55 0 1,0 -1.11,0 Z" />
+    <path android:fillColor="#C2FFFFFF" android:pathData="M69.26,81.27 a0.50,0.50 0 1,0 1.00,0 a0.50,0.50 0 1,0 -1.00,0 Z" />
+    <path android:fillColor="#C4FFFFFF" android:pathData="M46.03,75.67 a0.41,0.41 0 1,0 0.81,0 a0.41,0.41 0 1,0 -0.81,0 Z" />
+    <path android:fillColor="#68FFFFFF" android:pathData="M80.98,25.02 a0.30,0.30 0 1,0 0.60,0 a0.30,0.30 0 1,0 -0.60,0 Z" />
+    <path android:fillColor="#73FFFFFF" android:pathData="M87.05,49.40 a0.47,0.47 0 1,0 0.94,0 a0.47,0.47 0 1,0 -0.94,0 Z" />
+    <path android:fillColor="#97FFFFFF" android:pathData="M54.15,45.78 a0.37,0.37 0 1,0 0.75,0 a0.37,0.37 0 1,0 -0.75,0 Z" />
+    <path android:fillColor="#C3FFFFFF" android:pathData="M59.58,83.10 a0.49,0.49 0 1,0 0.98,0 a0.49,0.49 0 1,0 -0.98,0 Z" />
+    <path android:fillColor="#61FFFFFF" android:pathData="M79.18,89.35 a0.48,0.48 0 1,0 0.97,0 a0.48,0.48 0 1,0 -0.97,0 Z" />
+    <path android:fillColor="#95FFFFFF" android:pathData="M79.40,87.45 a0.57,0.57 0 1,0 1.13,0 a0.57,0.57 0 1,0 -1.13,0 Z" />
+    <path android:fillColor="#96FFFFFF" android:pathData="M68.85,33.20 a0.54,0.54 0 1,0 1.08,0 a0.54,0.54 0 1,0 -1.08,0 Z" />
+    <path android:fillColor="#CBFFFFFF" android:pathData="M37.97,22.57 a0.55,0.55 0 1,0 1.10,0 a0.55,0.55 0 1,0 -1.10,0 Z" />
+    <path android:fillColor="#60FFFFFF" android:pathData="M23.98,75.64 a0.39,0.39 0 1,0 0.79,0 a0.39,0.39 0 1,0 -0.79,0 Z" />
+</vector>
