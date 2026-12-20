@@ -2,6 +2,11 @@
 
 Each release on GitHub takes its notes from the matching section below.
 
+## [1.3.5] - 2026-12-20
+
+### Changed
+- New app banner and icon: Ganymede, the moon, on a night sky. The icon is now a vector, sharp on every TV.
+
 ## [1.3.4] - 2026-12-19
 
 ### Fixed
